@@ -35,3 +35,8 @@
 | `engines.js`, `sounds.js` | Сами записи. Авторы и лицензии в `CREDITS.md` |
 | `main.js` | Меню, управление, игровой цикл, рекорды |
 | `index.html`, `style.css` | Страница и оформление |
+
+## Приложение для iPhone
+
+Проект Xcode: `ios/Shashki.xcodeproj`. Это та же игра, она лежит внутри приложения и работает без интернета. После правок игры запустите `python3 ios/build-web.py`: он обновит `ios/web`.
+Каждую правку в `ios` GitHub собирает сам и снимает в симуляторе (`.github/workflows/ios.yml`, снимки в ветке `ios-shots`).

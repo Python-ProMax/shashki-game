@@ -14,6 +14,7 @@
     start() {
       if (this.ctx) { this.ctx.resume().catch(() => {}); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
+      try { navigator.audioSession.type = 'playback'; } catch { /* на iPhone: звук и при выключенном звонке */ }
       if (AC) this.init(new AC());
     }
     init(c) {

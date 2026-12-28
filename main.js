@@ -131,7 +131,8 @@
 
   // На весь экран. iPhone не даёт этого сайтам, там вместо него подсказка про значок на экране «Домой»
   const fullEl = () => document.fullscreenElement || document.webkitFullscreenElement;
-  const alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  const haptic = window.webkit?.messageHandlers?.haptic; // есть только внутри приложения для iPhone
+  const alone = haptic || navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (alone) root.dataset.full = '1';
   const tip = () => { if (state === 'play') pause(); $('pause').hidden = true; $('fsTip').hidden = false; };
   async function full() {
@@ -175,17 +176,18 @@
     for (const e of world.events) {
       if (state === 'menu') continue;
       if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.side); if (e.close && e.kind !== 'oncoming' && Math.random() < 0.4) sound.honk(e.side * -0.5, 0.55, 0.25); }
-      else if (e.type === 'hit') { sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
-      else if (e.type === 'wreck') { if (e.why === 'hit') view.cam.shake = 1.5; overT = e.why === 'idle' ? 1.2 : 0; }
+      else if (e.type === 'hit') { buzz(clamp(0.35 + (e.power || 4) * 0.05, 0, 1)); sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
+      else if (e.type === 'wreck') { buzz(1); if (e.why === 'hit') view.cam.shake = 1.5; overT = e.why === 'idle' ? 1.2 : 0; }
       else if (e.type === 'launch') view.cam.kick = e.k;
       else if (e.type === 'honk') { const c = world.cars.find(q => q.id === e.id); sound.honk(c ? clamp((c.x - me.x) / 6, -0.8, 0.8) : 0, clamp(1.15 - e.d / 170, 0.3, 1), 0, true); }
-      else if (e.type === 'shift') { sound.shift(e.up); }
+      else if (e.type === 'shift') { sound.shift(e.up); buzz(0.4); }
       else if (e.type === 'neutral') sound.shift(false);
       else if (e.type === 'grind') sound.grind();
       else if (e.type === 'vtec') { view.cam.kick = 1; sound.cam(); }
     }
     world.events.length = 0;
   }
+  const buzz = power => haptic?.postMessage(power);
   const shown = {};
   const put = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
   function hud() {
