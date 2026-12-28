@@ -5,7 +5,7 @@
   const PAD = 0.1;                       // запас по краям каждой петли: MP3 сдвигает начало
   const HORNS = [['horn1s', 'horn1'], ['horn2', 'horn2'], ['horn3s', 'horn3'], ['horn4', 'horn4']];
   const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400 };
-  const LOUD = { hnx: 0.55, mga: 0.78, fgt: 0.8 };   // записи разной громкости, здесь они выровнены
+  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8 };   // записи разной громкости, здесь они выровнены
   const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
