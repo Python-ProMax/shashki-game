@@ -5,6 +5,11 @@
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('shashki.' + k)) || d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('shashki.' + k, JSON.stringify(v)); } catch { /* хранилище недоступно */ } } };
   const num = n => Math.round(n).toLocaleString('ru-RU');
 
+  // Две машины сменили имена: переносим выбор и рекорды
+  if (!store.get('names', 0)) {
+    const fresh = v => JSON.parse(JSON.stringify(v).replace(/\bbars\b/g, 'mga').replace(/\bgrom\b/g, 'fgt'));
+    store.set('pick', fresh(store.get('pick', {}))); store.set('best', fresh(store.get('best', {}))); store.set('names', 1);
+  }
   const pick = Object.assign({ mode: 'barrier', weather: 'clear', time: 'day', level: 'medium', car: 'hnx' }, store.get('pick', {}));
   let best = store.get('best', {});
   const key = () => [pick.mode, pick.weather, pick.time, pick.level, pick.car].join('-');

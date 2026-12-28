@@ -4,8 +4,8 @@
   const { clamp } = Shashki;
   const PAD = 0.1;                       // запас по краям каждой петли: MP3 сдвигает начало
   const HORNS = [['horn1s', 'horn1'], ['horn2', 'horn2'], ['horn3s', 'horn3'], ['horn4', 'horn4']];
-  const REDLINE = { hnx: 8000, bars: 7200, grom: 6400 };
-  const LOUD = { hnx: 0.55, bars: 0.78, grom: 0.8 };   // записи разной громкости, здесь они выровнены
+  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400 };
+  const LOUD = { hnx: 0.55, mga: 0.78, fgt: 0.8 };   // записи разной громкости, здесь они выровнены
   const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -106,7 +106,7 @@
       set(this.bite.gain, 1 + 3 * k * load + 4 * cam * load, 0.03);
       set(this.engine.gain, on * (p.wrecked ? 0 : LOUD[this.car] * (0.6 + 0.4 * k + 0.5 * cam * load)), p.wrecked ? 0.25 : 0.025);
 
-      const boost = this.car === 'bars' ? clamp(p.boost, 0, 1) : 0, blow = this.car === 'grom' ? 1 : 0;
+      const boost = this.car === 'mga' ? clamp(p.boost, 0, 1) : 0, blow = this.car === 'fgt' ? 1 : 0;
       set(this.spool.g.gain, on * boost * k * 0.35, 0.08); set(this.spool.b.frequency, 3200 + 5200 * boost * k, 0.1);
       this.whine.forEach((w, i) => {
         const f = rpm / 60 * (i ? 23 : 11.5);
@@ -142,7 +142,7 @@
     // Рычаг: щелчок выхода из передачи и щелчок входа
     shift(up) {
       this.play('knock', { vol: 0.35, rate: 1.5, far: 0.3 }); this.play('knock', { vol: 0.5, rate: up ? 1.15 : 1, delay: 0.09, far: 0.35 });
-      if (this.car === 'bars' && up) this.pops(1, 0.45);
+      if (this.car === 'mga' && up) this.pops(1, 0.45);
     }
     grind() { for (let i = 0; i < 7; i++) this.play('knock', { vol: 0.45, rate: 1.9 + Math.random() * 0.4, delay: i * 0.035 }); }
     cam() { this.play('knock', { vol: 0.25, rate: 0.8, far: 0.5 }); }

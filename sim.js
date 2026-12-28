@@ -14,8 +14,8 @@
 
   const TYPES = {
     hnx: { w: 1.88, l: 4.65, h: 1.36 },
-    bars: { w: 1.92, l: 4.5, h: 1.3 },
-    grom: { w: 1.95, l: 4.85, h: 1.38 },
+    mga: { w: 1.85, l: 4.45, h: 1.42 },
+    fgt: { w: 1.95, l: 4.81, h: 1.4 },
     sedan: { w: 1.82, l: 4.6, h: 1.45 },
     hatch: { w: 1.78, l: 4.0, h: 1.5 },
     suv: { w: 1.94, l: 4.75, h: 1.76 },
@@ -32,12 +32,12 @@
       tops: [20, 31, 43, 55, 67, 80], curve: [[0, 0.5], [1000, 0.62], [2500, 0.82], [4500, 0.94], [6500, 1], [8000, 0.93]],
       vtec: { rpm: 5000, gain: 0.3 }
     },
-    bars: {
-      name: 'BARS RS', box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07,
+    mga: {
+      name: 'MGA45', box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07,
       tops: [17, 27, 37, 48, 59, 70, 81, 92], curve: [[0, 0.3], [1500, 0.42], [2600, 0.86], [3200, 1], [5800, 1], [7200, 0.82]], lag: 0.45
     },
-    grom: {
-      name: 'GROM V8', box: 'auto', pull: 250, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 0.92, shift: 0.24,
+    fgt: {
+      name: 'FGT500', box: 'auto', pull: 250, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 0.92, shift: 0.24,
       tops: [18, 28, 39, 50, 61, 73, 86, 98], curve: [[0, 0.75], [1000, 0.9], [2200, 1], [4600, 1], [6400, 0.78]]
     }
   };

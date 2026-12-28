@@ -74,19 +74,21 @@
 
   const CARS = {
     hnx: {
-      hero: true, rim: 5, wing: 'bar', r: 0.35, base: 0.2, belt: 0.86, wheels: [1.42, -1.38], lamp: 0.62, tail: 0.78,
+      hero: true, rim: 5, r: 0.35, base: 0.2, belt: 0.86, wheels: [1.42, -1.38], lamp: 0.62, tail: 0.78,
       top: [[2.28, 0.34], [2.32, 0.52], [2.2, 0.68], [0.98, 0.9], [-1.62, 0.96], [-2.24, 0.98], [-2.32, 0.7], [-2.24, 0.34]],
       glass: [[1.02, 0.86], [0.1, 1.31], [-0.62, 1.34], [-1.72, 0.94]], roof: [[0.16, 1.29], [-0.7, 1.325], [-0.62, 1.37], [0.08, 1.35]]
     },
-    bars: {
-      hero: true, rim: 7, wing: 'high', r: 0.36, base: 0.18, belt: 0.86, wheels: [1.32, -1.3], lamp: 0.66, tail: 0.76,
-      top: [[2.16, 0.32], [2.22, 0.5], [2.08, 0.7], [1.5, 0.86], [0.95, 0.9], [-1.25, 0.96], [-2.02, 0.88], [-2.22, 0.66], [-2.15, 0.32]],
-      glass: [[1.02, 0.86], [0.24, 1.25], [-0.46, 1.28], [-1.78, 0.9]], roof: [[0.3, 1.23], [-0.56, 1.265], [-0.5, 1.31], [0.22, 1.29]]
+    mga: {
+      hero: true, shell: true, rim: 5, rimColor: 0x747a7f, r: 0.35, base: 0.2, belt: 0.99, wheels: [1.37, -1.36], lamp: 0.72, tail: 0.86, flare: 0.045, sweep: [0.24, 0.13],
+      top: [[2.1, 0.22], [2.2, 0.4], [2.2, 0.64], [2.12, 0.79], [1.9, 0.87], [1.02, 0.99], [-1.2, 1.05], [-1.98, 1.08], [-2.13, 0.99], [-2.21, 0.72], [-2.12, 0.28]],
+      glass: [[1.04, 0.98], [0.18, 1.37], [-0.6, 1.385], [-1.42, 1.335], [-1.97, 1.06]], roof: [[0.22, 1.36], [-0.6, 1.375], [-1.5, 1.32], [-1.46, 1.365], [-0.55, 1.425], [0.08, 1.41]],
+      marks: [[2.225, 0.6, 0, 0.15], [-2.2, 0.93, 0.3, 0.13], [-2.232, 0.76, 0.08]]
     },
-    grom: {
-      hero: true, rim: 10, wing: 'lip', r: 0.37, base: 0.2, belt: 0.93, wheels: [1.52, -1.4], lamp: 0.7, tail: 0.84,
-      top: [[2.36, 0.34], [2.4, 0.6], [2.3, 0.84], [0.72, 0.97], [-1.7, 1.02], [-2.32, 1.02], [-2.4, 0.74], [-2.34, 0.34]],
-      glass: [[0.76, 0.93], [0.04, 1.33], [-0.8, 1.36], [-1.78, 1.0]], roof: [[0.1, 1.31], [-0.9, 1.345], [-0.82, 1.39], [0.02, 1.37]]
+    fgt: {
+      hero: true, shell: true, rim: 7, rimColor: 0x5c6166, r: 0.37, base: 0.19, belt: 1.02, wheels: [1.48, -1.27], lamp: 0.76, tail: 0.9, flare: 0.05, sweep: [0.2, 0.1],
+      top: [[2.28, 0.2], [2.39, 0.42], [2.4, 0.72], [2.34, 0.9], [2.12, 0.97], [0.68, 1.07], [-0.95, 1.06], [-1.8, 1.12], [-2.3, 1.12], [-2.38, 1.05], [-2.36, 0.72], [-2.26, 0.3]],
+      glass: [[0.7, 1.04], [-0.1, 1.355], [-0.7, 1.365], [-1.92, 1.1]], roof: [[-0.05, 1.345], [-0.8, 1.35], [-0.75, 1.4], [-0.17, 1.39]],
+      marks: [[2.43, 0.72, 0, 0.15], [-2.385, 0.9, 0.02, 0.14], [-2.36, 0.72, 0.02]]
     },
     sedan: {
       r: 0.33, base: 0.24, belt: 0.92, wheels: [1.4, -1.35], lamp: 0.68, tail: 0.82,
@@ -110,6 +112,161 @@
     }
   };
 
+  // Дробит грани, пока рёбра не станут короче max: после этого кузов можно плавно гнуть.
+  function tess(geo, max) {
+    const g = geo.index ? geo.toNonIndexed() : geo, q = g.attributes.position.array, stack = [], out = [];
+    for (let i = 0; i < q.length; i += 9) stack.push([[q[i], q[i + 1], q[i + 2]], [q[i + 3], q[i + 4], q[i + 5]], [q[i + 6], q[i + 7], q[i + 8]]]);
+    const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    while (stack.length) {
+      const [a, b, c] = stack.pop(), ab = len(a, b), bc = len(b, c), ca = len(c, a), top = Math.max(ab, bc, ca);
+      if (top <= max) { out.push(...a, ...b, ...c); continue; }
+      const [u, v, w] = top === ab ? [a, b, c] : top === bc ? [b, c, a] : [c, a, b], m = [0, 1, 2].map(k => (u[k] + v[k]) / 2);
+      stack.push([u, m, w], [m, v, w]);
+    }
+    const r = new THREE.BufferGeometry(); r.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3)); return r;
+  }
+
+  // Кузов с выпуклыми боками, арками и скруглённым в плане носом. Всё навесное гнётся той же функцией и поэтому лежит на поверхности.
+  // Координаты деталей: x вбок, a вдоль (вперёд плюс), y вверх.
+  function shell(type, S, T, out) {
+    const half = T.l / 2, hw = T.w / 2, black = 0x0c0d0e, soft = 0x1b1d1f, chrome = 0xc4c9cc, bump = (d, w) => Math.exp(-(d * d) / (w * w));
+    const form = (g, max = 0.22) => {
+      const q = tess(g, max), p = q.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), a = -p.getZ(i);
+        const u = x / hw, e = clamp((Math.abs(a) - half * 0.5) / (half * 0.5), 0, 1), side = Math.abs(u) ** 3;
+        const arch = S.wheels.reduce((m, w) => m + bump(a - w, 0.44), 0) * bump(y - 0.62, 0.3);
+        x *= (1 - 0.09 * e * e) * (1 - 0.24 * Math.max(0, y - S.belt) / (T.h - S.belt)) * (1 + S.flare * arch * side) * (1 - 0.03 * side * bump(y - 0.45, 0.13) * bump(a, 0.8));
+        a -= Math.sign(a) * S.sweep[a > 0 ? 0 : 1] * u * u * e * e;
+        y -= 0.045 * u * u * clamp((y - 0.72) / 0.25, 0, 1);
+        p.setXYZ(i, x, y, -a);
+      }
+      return crease(q, 38);
+    };
+    const add = (to, g, color, max) => out[to].push([form(g, max), color]);
+    // Четырёхугольная накладка, видна с обеих сторон
+    const quad = (to, c, color) => {
+      const P = c.map(([x, a, y]) => [x, y, -a]), i = [0, 1, 2, 0, 2, 3, 2, 1, 0, 3, 2, 0], g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(i.flatMap(k => P[k])), 3)); add(to, g, color, 0.16);
+    };
+    const pair = (to, c, color) => { quad(to, c, color); quad(to, c.map(([x, a, y]) => [-x, a, y]), color); };
+    // Полоса вдоль профиля (спереди назад), приподнятая над ним
+    const strip = (to, pts, x0, x1, lift, color) => {
+      for (let i = 1; i < pts.length; i++) {
+        const [a0, y0] = pts[i - 1], [a1, y1] = pts[i], l = Math.hypot(a1 - a0, y1 - y0) || 1, na = (y1 - y0) / l * lift, ny = (a0 - a1) / l * lift;
+        quad(to, [[x0, a0 + na, y0 + ny], [x1, a0 + na, y0 + ny], [x1, a1 + na, y1 + ny], [x0, a1 + na, y1 + ny]], color);
+      }
+    };
+    const bar = (to, w, h, l, x, a, y, color) => add(to, box(w, h, l, x, y, -a), color);
+    const bars = (to, w, h, l, x, a, y, color) => { bar(to, w, h, l, x, a, y, color); bar(to, w, h, l, -x, a, y, color); };
+    // Тонкая линия по борту: стыки дверей, подштамповки
+    const seam = (pts, w = 0.012, color = 0x050606, x = hw + 0.006) => {
+      for (let i = 1; i < pts.length; i++) {
+        const [a0, y0] = pts[i - 1], [a1, y1] = pts[i], l = Math.hypot(a1 - a0, y1 - y0), da = (y1 - y0) / l * w / 2, dy = (a0 - a1) / l * w / 2;
+        pair('trim', [[x, a0 - da, y0 - dy], [x, a0 + da, y0 + dy], [x, a1 + da, y1 + dy], [x, a1 - da, y1 - dy]], color);
+      }
+    };
+    const pipe = (x, y, r) => { for (const k of [-1, 1]) { out.trim.push([new THREE.CylinderGeometry(r, r, 0.16, 18).rotateX(Math.PI / 2).translate(k * x, y, half - 0.12), chrome]); out.trim.push([new THREE.CylinderGeometry(r * 0.8, r * 0.8, 0.17, 18).rotateX(Math.PI / 2).translate(k * x, y, half - 0.12), 0x050505]); } };
+
+    // Корпус с вырезанными арками
+    const sh = new THREE.Shape(), R = S.r + 0.055, [f, b] = S.wheels, last = S.top[S.top.length - 1];
+    sh.moveTo(last[0] + 0.06, S.base);
+    for (const w of [b, f]) { sh.lineTo(w - R, S.base); sh.absarc(w, S.r, R, Math.PI, 0, true); sh.lineTo(w + R, S.base); }
+    sh.lineTo(S.top[0][0] - 0.06, S.base);
+    for (const q of S.top) sh.lineTo(q[0], q[1]);
+    add('paint', side(sh, T.w, 0.06)); add('trim', box(T.w - 0.46, 0.4, T.l - 1.1, 0, S.base + 0.26, 0), black, 9);
+    add('glass', side(S.glass, T.w - 0.13, 0.05)); add('paint', side(S.roof, T.w - 0.11, 0.022));
+    const gx = T.w / 2 - 0.055, [g0, g1] = S.glass;
+    // Стойка: четырёхугольник на стекле, заданный точками (a, y)
+    const post = (pts, color) => pair(color === undefined ? 'paint' : 'trim', pts.map(([a, y]) => [gx, a, y]), color);
+    post([[g0[0] - 0.02, g0[1]], [g0[0] - 0.13, g0[1]], [g1[0] - 0.06, g1[1]], [g1[0] + 0.05, g1[1]]]);
+    // Стойки переходят на лобовое и заднее стекло узкой каймой
+    pair('paint', [[gx, g0[0] + 0.01, g0[1] + 0.008], [gx - 0.06, g0[0] + 0.01, g0[1] + 0.008], [gx - 0.06, g1[0] + 0.01, g1[1] + 0.008], [gx, g1[0] + 0.01, g1[1] + 0.008]]);
+    // Зеркала
+    bars('paint', 0.2, 0.12, 0.14, hw + 0.03, g0[0] - 0.36, S.belt + 0.1);
+
+    if (type === 'mga') {
+      const nose = [[2.2, 0.36], [2.2, 0.64], [2.13, 0.77]];
+      // Решётка с вертикальными рёбрами, раструб книзу
+      quad('trim', [[-0.56, 2.212, 0.42], [0.56, 2.212, 0.42], [0.53, 2.212, 0.64], [-0.53, 2.212, 0.64]], black);
+      quad('trim', [[-0.53, 2.212, 0.64], [0.53, 2.212, 0.64], [0.44, 2.15, 0.755], [-0.44, 2.15, 0.755]], black);
+      for (let i = 0; i < 12; i++) { const x = (i - 5.5) * 0.08; strip('trim', [[2.2, 0.44], [2.2, 0.64], [2.14, 0.745]], x - 0.009, x + 0.009, 0.026, chrome); }
+      // Нижний бампер: сплиттер, боковые воздухозаборники и лезвия в них
+      quad('trim', [[-0.6, 2.19, 0.25], [0.6, 2.19, 0.25], [0.6, 2.215, 0.38], [-0.6, 2.215, 0.38]], black);
+      pair('trim', [[0.62, 2.19, 0.27], [0.88, 2.19, 0.27], [0.9, 2.215, 0.54], [0.66, 2.215, 0.5]], black);
+      for (const y of [0.36, 0.45]) pair('trim', [[0.63, 2.235, y], [0.89, 2.235, y + 0.01], [0.89, 2.235, y + 0.03], [0.63, 2.235, y + 0.02]], 0x3a3d40);
+      bar('trim', 1.72, 0.03, 0.24, 0, 2.14, 0.215, black);
+      // Фары: узкие, сужаются к решётке
+      pair('trim', [[0.55, 2.2, 0.62], [0.9, 2.21, 0.66], [0.92, 2.1, 0.83], [0.52, 2.13, 0.775]], black);
+      pair('head', [[0.6, 2.212, 0.65], [0.89, 2.222, 0.685], [0.9, 2.18, 0.735], [0.58, 2.18, 0.715]]);
+      pair('head', [[0.66, 2.165, 0.755], [0.9, 2.15, 0.782], [0.905, 2.13, 0.8], [0.62, 2.15, 0.768]]);
+      // Рёбра капота
+      for (const x of [0.3, -0.3]) add('paint', side([[1.98, 0.835], [1.86, 0.898], [1.2, 0.985], [1.12, 0.965]], 0.09, 0.02, x));
+      // Две двери на каждый борт
+      seam([[0.98, 0.98], [0.9, 0.62], [0.82, 0.3]]); seam([[-0.13, 1.02], [-0.13, 0.3]]);
+      seam([[-1.3, 1.03], [-1.18, 0.82], [-0.92, 0.6], [-0.86, 0.3]]); seam([[0.82, 0.3], [-0.86, 0.3]]);
+      for (const a of [0.08, -0.93]) bars('trim', 0.03, 0.03, 0.2, hw + 0.012, a, 0.86, 0x2c2f32);
+      seam([[0.95, 0.42], [-0.9, 0.46]], 0.02, 0x0d0e0f);
+      bars('trim', 0.06, 0.09, 1.95, hw - 0.01, 0, 0.235, black);
+      // Стойки: средняя чёрная, задняя широкая в цвет кузова
+      post([[-0.05, 1.0], [-0.19, 1.0], [-0.17, 1.38], [-0.07, 1.38]], black); post([[-0.98, 1.0], [-1.03, 1.0], [-1.02, 1.38], [-0.97, 1.38]], black);
+      post([[-1.34, 1.0], [-1.98, 1.04], [-1.44, 1.34], [-1.12, 1.36]]);
+      pair('paint', [[gx, -1.98, 1.066], [gx - 0.16, -1.98, 1.066], [gx - 0.12, -1.42, 1.345], [gx, -1.42, 1.345]]);
+      // Спойлер на крыше
+      add('trim', side([[-1.34, 1.372], [-1.74, 1.375], [-1.76, 1.35], [-1.44, 1.32]], 1.42, 0.008), black);
+      for (const x of [1, -1]) add('trim', side([[-1.55, 1.22], [-1.72, 1.24], [-1.76, 1.38], [-1.42, 1.365]], 0.03, 0, x * 0.72), black);
+      // Фонари заходят на борт, диффузор, четыре трубы
+      pair('tail', [[0.42, -2.175, 0.9], [0.9, -2.165, 0.935], [0.92, -2.215, 0.78], [0.5, -2.225, 0.77]]);
+      pair('tail', [[hw + 0.004, -1.9, 0.93], [hw + 0.004, -2.12, 0.935], [hw + 0.004, -2.2, 0.79], [hw + 0.004, -2.05, 0.8]]);
+      quad('trim', [[-0.78, -2.2, 0.48], [0.78, -2.2, 0.48], [0.72, -2.15, 0.23], [-0.72, -2.15, 0.23]], black);
+      for (const x of [-0.24, -0.08, 0.08, 0.24]) bar('trim', 0.02, 0.17, 0.12, x, -2.17, 0.27, soft);
+      pair('trim', [[0.8, -2.215, 0.42], [0.9, -2.2, 0.42], [0.9, -2.21, 0.64], [0.84, -2.225, 0.64]], black);
+      pipe(0.47, 0.33, 0.052); pipe(0.6, 0.33, 0.052);
+      bar('trim', 0.52, 0.115, 0.02, 0, -2.215, 0.62, 0xe9ebea); bar('trim', 0.52, 0.115, 0.02, 0, 2.235, 0.325, 0xe9ebea);
+    } else {
+      const deck = [[2.34, 0.9], [2.12, 0.97], [0.74, 1.066]];
+      // Верхняя решётка во всю морду и огромный нижний зев
+      quad('trim', [[-0.6, 2.412, 0.6], [0.6, 2.412, 0.6], [0.66, 2.415, 0.7], [-0.66, 2.415, 0.7]], black);
+      quad('trim', [[-0.66, 2.415, 0.7], [0.66, 2.415, 0.7], [0.6, 2.365, 0.86], [-0.6, 2.365, 0.86]], black);
+      quad('trim', [[-0.56, 2.36, 0.26], [0.56, 2.36, 0.26], [0.64, 2.41, 0.52], [-0.64, 2.41, 0.52]], black);
+      for (const y of [0.33, 0.4, 0.47]) quad('trim', [[-0.58, 2.42, y], [0.58, 2.42, y], [0.58, 2.42, y + 0.018], [-0.58, 2.42, y + 0.018]], 0x34373a);
+      pair('trim', [[0.7, 2.36, 0.26], [0.93, 2.36, 0.28], [0.93, 2.41, 0.5], [0.76, 2.415, 0.5]], black);
+      bar('trim', 1.86, 0.035, 0.34, 0, 2.3, 0.19, black); bars('trim', 0.03, 0.13, 0.4, 0.9, 2.2, 0.24, black);
+      // Фары под хмурой кромкой, три метки как у Mustang
+      pair('trim', [[0.68, 2.415, 0.64], [0.95, 2.415, 0.67], [0.95, 2.365, 0.86], [0.64, 2.375, 0.83]], black);
+      pair('head', [[0.72, 2.425, 0.66], [0.93, 2.425, 0.685], [0.93, 2.41, 0.735], [0.71, 2.415, 0.715]]);
+      for (const x of [0.73, 0.8, 0.87]) pair('head', [[x, 2.41, 0.745], [x + 0.035, 2.41, 0.75], [x + 0.055, 2.375, 0.815], [x + 0.02, 2.375, 0.81]]);
+      // Полосы через весь кузов
+      for (const k of [-1, 1]) {
+        const x0 = k * 0.07, x1 = k * 0.33;
+        strip('trim', deck, x0, x1, 0.007, black);
+        strip('trim', [[-0.17, 1.39], [-0.75, 1.4]], x0, x1, 0.012, black); strip('trim', [[-1.94, 1.12], [-2.3, 1.12], [-2.38, 1.05]], x0, x1, 0.007, black);
+      }
+      // Вентиляционная решётка в капоте
+      strip('trim', [[1.86, 0.988], [1.0, 1.048]], -0.36, 0.36, 0.014, black);
+      for (let i = 0; i < 6; i++) { const a = 1.76 - i * 0.125, y = 0.995 + i * 0.0087; add('trim', side([[a, y + 0.012], [a - 0.09, y + 0.045], [a - 0.1, y + 0.02]], 0.62, 0), soft); }
+      // Одна длинная дверь, воздухозаборник за ней, мощный порог
+      seam([[0.66, 1.05], [0.64, 0.62], [0.56, 0.3]]); seam([[-0.72, 1.05], [-0.78, 0.72], [-0.66, 0.3]]); seam([[0.56, 0.3], [-0.66, 0.3]]);
+      bars('trim', 0.03, 0.03, 0.22, hw + 0.012, -0.54, 0.9, 0x2c2f32);
+      seam([[1.0, 0.86], [-0.74, 0.93]], 0.016, 0x0b0c0c); seam([[0.55, 0.4], [-0.64, 0.48]], 0.02, 0x0b0c0c);
+      pair('trim', [[hw + 0.005, 1.03, 0.6], [hw + 0.005, 0.93, 0.6], [hw + 0.005, 0.97, 0.78], [hw + 0.005, 1.05, 0.78]], black);
+      bars('trim', 0.07, 0.1, 1.95, hw - 0.01, 0.1, 0.225, black);
+      // Покатая задняя стойка и треугольное окошко
+      post([[-0.7, 1.04], [-0.82, 1.04], [-0.66, 1.37], [-0.56, 1.37]]); post([[-1.16, 1.03], [-1.92, 1.09], [-0.72, 1.375], [-0.7, 1.32]]);
+      pair('paint', [[gx, -1.92, 1.112], [gx - 0.22, -1.92, 1.112], [gx - 0.14, -0.72, 1.378], [gx, -0.72, 1.378]]);
+      // Крыло на стойках
+      add('trim', side([[-2.06, 1.235], [-2.42, 1.29], [-2.43, 1.265], [-2.08, 1.205]], 1.62, 0.008), black);
+      for (const x of [1, -1]) { add('trim', side([[-2.1, 1.08], [-2.3, 1.08], [-2.34, 1.26], [-2.12, 1.23]], 0.04, 0, x * 0.62), black); add('trim', side([[-2.06, 1.1], [-2.4, 1.1], [-2.44, 1.3], [-2.06, 1.25]], 0.03, 0, x * 0.82), black); }
+      // Чёрная панель и трёхполосные фонари
+      quad('trim', [[-0.9, -2.392, 1.03], [0.9, -2.392, 1.03], [0.9, -2.375, 0.79], [-0.9, -2.375, 0.79]], black);
+      for (let i = 0; i < 3; i++) { const x = 0.47 + i * 0.145; pair('tail', [[x, -2.402, 1.01], [x + 0.095, -2.402, 1.01], [x + 0.075, -2.387, 0.81], [x - 0.02, -2.387, 0.81]]); }
+      quad('trim', [[-0.8, -2.345, 0.52], [0.8, -2.345, 0.52], [0.76, -2.29, 0.24], [-0.76, -2.29, 0.24]], black);
+      for (const x of [-0.26, -0.09, 0.09, 0.26]) bar('trim', 0.025, 0.2, 0.16, x, -2.3, 0.27, soft);
+      pipe(0.5, 0.33, 0.06); pipe(0.66, 0.33, 0.06);
+      bar('trim', 0.52, 0.115, 0.02, 0, -2.355, 0.6, 0xe9ebea); bar('trim', 0.52, 0.115, 0.02, 0, 2.43, 0.56, 0xe9ebea);
+    }
+  }
+
   const geoCache = {};
   function carGeo(type) {
     if (geoCache[type]) return geoCache[type];
@@ -120,7 +277,8 @@
       trim.push([new THREE.CylinderGeometry(r * 0.64, r * 0.64, w + 0.03, 12).rotateZ(Math.PI / 2).translate(x, r, z), rim]);
       trim.push([new THREE.CylinderGeometry(r * 0.2, r * 0.2, w + 0.05, 8).rotateZ(Math.PI / 2).translate(x, r, z), black]);
     };
-    if (S) {
+    if (S && S.shell) shell(type, S, T, { paint, glass, trim, head, tail });
+    else if (S) {
       const half = T.l / 2, h = T.h - S.belt;
       const bend = g => {
         const p = g.attributes.position;
@@ -165,17 +323,11 @@
       }
       if (S.hero) {
         const y = S.top.reduce((m, q) => Math.max(m, q[1]), 0);
-        if (type !== 'grom') tail.push([box(1.1, 0.035, 0.06, 0, S.tail + 0.03, half - 0.03)]);
-        if (S.wing === 'lip') paint.push([box(1.5, 0.05, 0.2, 0, y + 0.02, half - 0.16)]);
-        else {
-          const h = S.wing === 'high' ? 0.27 : 0.15, w = S.wing === 'high' ? 1.62 : 1.5;
-          trim.push([box(w, 0.035, 0.26, 0, y + h, half - 0.24), black]);
-          for (const x of [-1, 1]) trim.push([box(0.04, h + 0.02, 0.16, x * 0.55, y + h / 2 - 0.02, half - 0.26), black]);
-          if (S.wing === 'high') for (const x of [-1, 1]) trim.push([box(0.03, 0.14, 0.3, x * w / 2, y + h - 0.02, half - 0.24), black]);
-        }
-        for (const x of type === 'grom' ? [-0.72, -0.56, 0.56, 0.72] : type === 'bars' ? [-0.14, 0.14] : [-0.6, 0.6])
+        tail.push([box(1.1, 0.035, 0.06, 0, S.tail + 0.03, half - 0.03)]);
+        trim.push([box(1.5, 0.035, 0.26, 0, y + 0.15, half - 0.24), black]);
+        for (const x of [-1, 1]) trim.push([box(0.04, 0.17, 0.16, x * 0.55, y + 0.055, half - 0.26), black]);
+        for (const x of [-0.6, 0.6])
           trim.push([new THREE.CylinderGeometry(0.055, 0.055, 0.12, 12).rotateX(Math.PI / 2).translate(x, 0.31, half - 0.02), 0xb8bcc0]);
-        if (type === 'grom') trim.push([box(0.62, 0.09, 0.7, 0, 0.92, -1.45), black]);
         trim.push([box(1.3, 0.2, 0.06, 0, 0.34, half - 0.04), black]);
       }
       trim.push([box(T.w * 0.56, 0.15, 0.05, 0, S.lamp - 0.18, -half + 0.03), black]);
@@ -483,7 +635,9 @@
 
     buildHero(car) {
       const group = new THREE.Group(), info = ShashkiCars[car], body = this.buildCar(car, info.color), S = CARS[car], T = TYPES[car], half = T.l / 2;
-      body.userData.body.material = new THREE.MeshPhysicalMaterial({ color: info.color, metalness: 0.25, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06, vertexColors: true });
+      body.userData.body.material = info.matte
+        ? new THREE.MeshStandardMaterial({ color: info.color, metalness: 0.35, roughness: 0.62, vertexColors: true })
+        : new THREE.MeshPhysicalMaterial({ color: info.color, metalness: 0.25, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06, vertexColors: true });
       const plate = (map, w, h, y, z, tilt, back) => {
         const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, transparent: true, metalness: 0.1, roughness: 0.35 }));
         m.rotation.order = 'YXZ'; m.position.set(0, y, z); m.rotation.set(-tilt, back ? 0 : Math.PI, 0); body.add(m);
@@ -491,12 +645,18 @@
       // Наклон таблички берётся из профиля кузова в этой точке
       const seat = (a, b, k) => ({ z: -(a[0] + (b[0] - a[0]) * k), y: a[1] + (b[1] - a[1]) * k, tilt: Math.atan2(Math.abs(a[0] - b[0]), Math.abs(b[1] - a[1])) });
       const P = S.top, badge = badgeTexture(info), nose = seat(P[1], P[2], 0.45), rear = seat(P[P.length - 2], P[P.length - 3], 0.62);
-      plate(badge, 0.2, 0.16, nose.y, nose.z - 0.02, nose.tilt, false);
-      plate(badge, 0.17, 0.136, rear.y, rear.z + 0.02, rear.tilt, true);
-      plate(nameTexture(info.name), 0.52, 0.0975, S.tail - 0.115, half + 0.012, 0, true);
+      if (S.marks) {
+        const [f, r, n] = S.marks;
+        plate(badge, f[3] * 1.25, f[3], f[1], -f[0] - 0.02, f[2], false); plate(badge, r[3] * 1.25, r[3], r[1], -r[0] + 0.016, r[2], true);
+        plate(nameTexture(info.name), 0.5, 0.094, n[1], -n[0] + 0.016, n[2], true);
+      } else {
+        plate(badge, 0.2, 0.16, nose.y, nose.z - 0.02, nose.tilt, false);
+        plate(badge, 0.17, 0.136, rear.y, rear.z + 0.02, rear.tilt, true);
+        plate(nameTexture(info.name), 0.52, 0.0975, S.tail - 0.115, half + 0.012, 0, true);
+      }
       group.add(body);
       const parts = [[new THREE.CylinderGeometry(S.r, S.r, 0.25, 26).rotateZ(Math.PI / 2), 0x111214], [new THREE.CylinderGeometry(S.r * 0.7, S.r * 0.7, 0.2, 20).rotateZ(Math.PI / 2), 0x1b1d1f]];
-      for (let i = 0; i < S.rim; i++) parts.push([new THREE.BoxGeometry(0.27, S.rim > 6 ? 0.045 : 0.07, S.r * 1.36).rotateX(i * Math.PI / S.rim), car === 'bars' ? 0x2a2d30 : 0xc9ced2]);
+      for (let i = 0; i < S.rim; i++) parts.push([new THREE.BoxGeometry(0.27, S.shell ? 0.052 : S.rim > 6 ? 0.045 : 0.07, S.r * 1.36).rotateX(i * Math.PI / S.rim), S.rimColor || 0xc9ced2]);
       const geo = merge(parts), wheels = [];
       for (const z of S.wheels) for (const x of [-1, 1]) {
         const w = new THREE.Mesh(geo, this.mats().trim); w.castShadow = true; w.rotation.order = 'YXZ';
