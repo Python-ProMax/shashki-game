@@ -42,7 +42,7 @@
     if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = 3; }
     view.setHero(pick.car); sound.setCar(pick.car); dash.set(me);
     root.dataset.stick = me.stick; root.dataset.once = world.level.once ? '1' : '';
-    view.lastV = undefined; view.cam.x = me.x; view.cam.shake = view.cam.kick = view.cam.g = 0; acc = 0;
+    view.cam.x = me.x; view.calmCamera(); acc = 0;
     if (playing) $('pops').textContent = '';
   }
 
@@ -153,7 +153,7 @@
       else if (e.type === 'hit') { sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
       else if (e.type === 'wreck') { view.cam.shake = 1.5; overT = 0; }
       else if (e.type === 'honk') { const c = world.cars.find(q => q.id === e.id); sound.honk(c ? clamp((c.x - me.x) / 6, -0.8, 0.8) : 0, clamp(1.15 - e.d / 170, 0.3, 1), 0, true); }
-      else if (e.type === 'shift') { sound.shift(e.up); view.cam.g *= 0.35; }
+      else if (e.type === 'shift') { sound.shift(e.up); }
       else if (e.type === 'neutral') sound.shift(false);
       else if (e.type === 'grind') sound.grind();
       else if (e.type === 'vtec') { view.cam.kick = 1; sound.cam(); }

@@ -303,7 +303,7 @@
       this.ratio = Math.min(2, window.devicePixelRatio || 1);
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2200);
-      this.cam = { x: 5, shake: 0, mode: 0, roll: 0, g: 0, kick: 0 };
+      this.cam = { x: 5, mode: 0, roll: 0 }; this.calmCamera();
       this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.pmrem = new THREE.PMREMGenerator(this.renderer);
       this.glowTex = radial();
@@ -647,8 +647,8 @@
       this.land.position.z = BEHIND + ((ps % PERIOD) + PERIOD) % PERIOD;
 
       // Игрок
-      const H = this.hero, acc = (p.vs - (this.lastV === undefined ? p.vs : this.lastV)) / Math.max(dt, 0.001); this.lastV = p.vs;
-      this.pitch = mix(this.pitch || 0, clamp(acc * 0.0045, -0.05, 0.05), Math.min(1, dt * 6));
+      const H = this.hero;
+      this.pitch = mix(this.pitch || 0, clamp(this.cam.aim * 0.036, -0.05, 0.05), Math.min(1, dt * 4));
       this.roll = mix(this.roll || 0, clamp(p.steer * 0.045 * Math.min(1, v / 20), -0.05, 0.05), Math.min(1, dt * 7));
       H.position.set(px, 0, 0); H.rotation.y = -yaw * (p.wrecked ? 1 : 1.15);
       this.heroBody.rotation.set(this.pitch, 0, this.roll);
@@ -763,16 +763,26 @@
       }
     }
 
+    calmCamera() { Object.assign(this.cam, { shake: 0, kick: 0, surge: 0, g: 0, aim: 0, hold: 0, cut: 0, t: 0 }); }
+
     follow(p, px, yaw, v, dt, opt) {
       const C = this.cam, cam = this.camera, k = Math.min(1, v / 65), tall = this.h > this.w;
       C.x = mix(C.x, px, Math.min(1, dt * 9));
       C.shake = Math.max(0, C.shake - dt * 1.8);
       // Перегрузка: чем сильнее машина разгоняется, тем дальше отстаёт камера, шире угол и заметнее дрожь
-      C.g = mix(C.g, opt.menu || p.wrecked ? 0 : clamp(p.acc / 8, -1.1, 1.4), Math.min(1, dt * (p.acc / 8 > C.g ? 7 : 4.5)));
-      C.kick = Math.max(0, C.kick - dt * 1.6);
-      const g = this.calm ? C.g * 0.25 : C.g, pull = Math.max(0, g) + C.kick * (this.calm ? 0 : 0.45);
-      const amp = this.calm ? 0 : C.shake * C.shake * 0.3 + (opt.menu ? 0 : k * k * 0.012 + pull * pull * (0.012 + k * 0.03));
-      const jx = (Math.random() - 0.5) * amp, jy = (Math.random() - 0.5) * amp;
+      // Пока передача переключается или бьёт отсечка, тяги нет, но камера держит прежнее отставание, чтобы не дёргаться
+      const cut = p.input.gas > 0.1 && !p.input.brake && (p.shiftT > 0 || p.limit > 0 || !p.gear);
+      C.cut = cut ? C.cut + dt : 0;
+      C.hold = cut && C.cut < 0.8 ? 0.3 : Math.max(0, C.hold - dt);
+      if (opt.menu || p.wrecked) C.aim = 0;
+      else if (!C.hold || !p.input.gas || p.input.brake) C.aim = clamp(p.acc / 8, -1.1, 1.4);
+      C.g += (C.aim - C.g) * (1 - Math.exp(-dt * (C.aim < -0.1 ? 4 : 2.2)));
+      C.kick = Math.max(0, C.kick - dt * 1.1); C.surge += (C.kick - C.surge) * (1 - Math.exp(-dt * 5));
+      const g = this.calm ? C.g * 0.25 : C.g, pull = Math.max(0, g) + C.surge * (this.calm ? 0 : 0.35);
+      const amp = this.calm ? 0 : C.shake * C.shake * 0.3, hum = this.calm || opt.menu ? 0 : k * k * 0.004 + pull * k * 0.008;
+      // Удар трясёт резко, а скорость и разгон только плавно покачивают
+      C.t += dt;
+      const jx = (Math.random() - 0.5) * amp + Math.sin(C.t * 17) * hum, jy = (Math.random() - 0.5) * amp + Math.sin(C.t * 23 + 1) * hum;
       let fov = 56 + k * 15 + (tall ? 14 : 0) + pull * 13 + Math.min(0, g) * 7;
       this.hero.visible = true;
       if (opt.menu) {
