@@ -28,26 +28,29 @@
   // в каждой передаче (м/с), curve — доля момента по оборотам, hold — множитель управляемости, bite — тяга колёс.
   const GARAGE = {
     hnx: {
-      name: 'HNX', box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2,
+      name: 'HNX', box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2, drive: 'rear', power: 280, slide: 0.17,
       tops: [20, 31, 43, 55, 67, 80], curve: [[0, 0.5], [1000, 0.62], [2500, 0.82], [4500, 0.94], [6500, 1], [8000, 0.93]],
       vtec: { rpm: 5000, gain: 0.3 }
     },
     mga: {
-      name: 'MGA45', box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07,
+      name: 'MGA45', box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07, drive: 'all', power: 421, slide: 0.05,
       tops: [17, 27, 37, 48, 59, 70, 81, 92], curve: [[0, 0.3], [1500, 0.42], [2600, 0.86], [3200, 1], [5800, 1], [7200, 0.82]], lag: 0.45
     },
     fgt: {
-      name: 'FGT500', box: 'auto', pull: 250, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 0.92, shift: 0.24,
+      name: 'FGT500', box: 'auto', pull: 285, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 1.1, shift: 0.24, drive: 'rear', power: 510, slide: 0.32,
       tops: [18, 28, 39, 50, 61, 73, 86, 98], curve: [[0, 0.75], [1000, 0.9], [2200, 1], [4600, 1], [6400, 0.78]]
     }
   };
 
+  // slide — сколько сцепления теряет буксующее колесо.
   // Сложность: hit — множитель повреждений, gap — просвет в потоке, pay — множитель очков, stick — как переключается механика.
+  // spin — задний привод может развернуть.
+  const IDLE = 10, REV = 5000;   // сколько секунд можно стоять и до каких оборотов крутить мотор на месте
   const LEVELS = {
     easy: { hit: 0.6, gap: 1.3, pay: 1, stick: 'auto' },
     medium: { hit: 1, gap: 1, pay: 1.5, stick: 'auto' },
-    hard: { hit: 1.3, gap: 0.88, pay: 2, stick: 'line' },
-    hardcore: { hit: 1, gap: 0.88, pay: 3, stick: 'gate', once: true }
+    hard: { hit: 1.3, gap: 0.88, pay: 2, stick: 'line', spin: true },
+    hardcore: { hit: 1, gap: 0.88, pay: 3, stick: 'gate', once: true, spin: true }
   };
   // Хардкор — только для механики; автомат всегда переключается сам.
   const levelFits = (car, level) => level !== 'hardcore' || GARAGE[car].box === 'manual';
@@ -109,7 +112,7 @@
       const p = {
         id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0,
         input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
-        gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0,
+        gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, held: 0, still: 0, loose: 0, fish: 0, why: '',
         score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
       };
       p.px = p.x; p.ps = p.s; p.pyaw = 0;
@@ -322,20 +325,23 @@
       p.shiftT = Math.max(0, p.shiftT - dt);
       if (p.stick === 'auto' && !p.shiftT && !p.wrecked) {
         const now = this.rpmIn(p, p.gear), brake = p.input.brake > 0.1;
+        if (p.held) p.gear = 1;
         // Кикдаун: под газом сразу включается самая низкая передача, на которой мотор ещё не у отсечки.
         // На торможении передачи опускаются по одной, на свободном ходу обороты держатся низкими.
         let low = p.gear;
-        if (gas) while (low > 1 && this.rpmIn(p, low - 1) < red * 0.8) low--;
+        if (gas) while (low > 1 && this.rpmIn(p, low - 1) < red * (p.wheel > 1 ? 0.6 : 0.8)) low--;
         else if (low > 1 && now < red * (brake ? 0.48 : 0.28) && this.rpmIn(p, low - 1) < red * (brake ? 0.8 : 0.6)) low--;
         if (low < p.gear) this.engage(p, low);
-        else if (p.gear < C.tops.length && now > red * (gas ? 0.97 : brake ? 0.9 : 0.62)) this.engage(p, p.gear + 1);
+        else if (p.gear < C.tops.length && now > red * (gas ? (p.wheel > 2 && C.drive === 'rear' ? 0.78 : 0.97) : brake ? 0.9 : 0.62)) this.engage(p, p.gear + 1);
       }
-      const linked = p.gear > 0 && p.shiftT < C.shift * 0.6;
+      const linked = p.gear > 0 && p.shiftT < C.shift * 0.6 && !p.held;
       let aim, quick;
       if (linked) {
         aim = Math.max(C.idle, this.rpmIn(p, p.gear), gas ? C.idle + 1800 : 0); quick = 0.035;
-        if (p.spin) aim = Math.max(aim, Math.min(red * 0.95, aim + 500));   // буксуют колёса
+        aim += (red - aim) * p.launch * 0.5;                                    // сцепление ещё схватывает
+        aim = Math.max(aim, Math.min(red * 0.97, this.rpmIn(p, p.gear) + p.wheel / C.tops[p.gear - 1] * red));   // колёса крутятся быстрее дороги
       }
+      else if (p.held) { aim = Math.max(C.idle, Math.min(REV, red * 0.8)); quick = p.rpm < aim ? 0.38 : 0.12; }
       else if (p.gear) { aim = Math.max(C.idle, this.rpmIn(p, p.gear)); quick = 0.06; }
       else { aim = gas ? red * 1.03 : C.idle; quick = gas ? 0.32 : 0.6; }
       p.rpm += (aim - p.rpm) * (1 - Math.exp(-dt / quick));
@@ -353,14 +359,20 @@
       if (!linked) return 0;
       const top = C.tops[p.gear - 1];
       const torque = (C.lag ? p.boost : along(C.curve, p.rpm)) * (1 + (C.vtec ? C.vtec.gain * p.vtec : 0));
-      return fire ? C.pull * torque / top : cut ? 0 : -14 * (p.rpm / red) / top * (gas ? 0 : 1);
+      return fire ? C.pull * torque / top * (1 + 0.4 * p.launch) : cut ? 0 : -14 * (p.rpm / red) / top * (gas ? 0 : 1);
     }
 
     // ——— Физика игрока ———
     stepPlayer(p, dt) {
       const W = this.wx, I = p.input;
       p.px = p.x; p.ps = p.s; p.pyaw = p.yaw;
-      const gas = p.wrecked ? 0 : I.gas, brake = p.wrecked ? 0.55 : I.brake;
+      const brake = p.wrecked ? 0.55 : I.brake, both = !p.wrecked && I.gas > 0.1 && brake > 0.1;
+      // Две педали на месте: сцепление выжато, мотор крутится вхолостую. На ходу тормоз важнее газа.
+      p.held = both && p.vs < 2 ? p.held + dt : 0;
+      if (p.held) p.hot = clamp((p.rpm - 2200) / 2600, 0, 1);
+      else if (p.hot) { if (I.gas && !p.wrecked) { p.launch = p.hot; if (p.car.drive === 'rear') p.wheel = p.hot * (p.car.power > 400 ? 9 : 2.5); this.emit('launch', { player: p.id, k: p.hot }); } p.hot = 0; }
+      p.launch = I.gas && !brake ? Math.max(0, p.launch - dt / 1.5) : 0;
+      const gas = p.wrecked || both && !p.held ? 0 : I.gas;
       const aim = p.wrecked ? 0 : I.steer;
       const rate = (aim * p.steer <= 0 ? 13 : 6.5) * dt;
       p.steer += clamp(aim - p.steer, -rate, rate);
@@ -375,24 +387,37 @@
         const turn = W.turn * (0.35 + 0.65 * p.car.hold);
         const kick = 1 + gas * (1 - W.grip) * 0.45;
         const target = p.steer * Math.min(0.3, W.slide / Math.max(v, 9)) * kick * Math.min(1, v / 4);
-        p.yawRate += (turn * turn * (target - p.yaw) - 2 * W.damp * turn * p.yawRate) * dt;
+        // Буксующая корма слабее держит курс и сама виляет в стороны: её ловят рулём.
+        const s = p.burn;
+        if (s > 0.12 && !p.fish) p.fish = this.rand() < 0.5 ? 0.6 : 0.6 + Math.PI;
+        p.fish = s > 0.05 ? p.fish + dt * (2.6 + 1.1 * s) : 0;
+        p.yawRate += (turn * turn * (1 - 0.72 * s) * (target * (1 + 0.9 * s) - p.yaw) - 2 * W.damp * turn * (1 - 0.45 * s) * p.yawRate) * dt;
+        p.yawRate += Math.sin(p.fish) * s * (5 + 6 * W.grip) * Math.min(1, v / 5) * dt;
+        this.balance(p, s, v, dt);
       }
       p.yaw += p.yawRate * dt;
-      if (!p.wrecked) p.yaw = clamp(p.yaw, -0.45, 0.45);
+      if (!p.wrecked) p.yaw = clamp(p.yaw, -0.6, 0.6);
 
-      const engine = this.drivetrain(p, gas, dt);
-      const traction = 10.5 * W.grip * p.car.bite;
+      const engine = this.drivetrain(p, gas, dt), rear = p.car.drive === 'rear';
+      // Пробуксовка: лишняя тяга раскручивает колёса, а крутящееся колесо держит дорогу хуже.
+      // Прогретая резина на старте с двух педалей цепляется лучше.
+      const full = 10.5 * W.grip * p.car.bite * (1 + 0.24 * p.launch), traction = full * (1 - p.car.slide * (0.1 + 0.9 * W.grip) * clamp(p.wheel / 3, 0, 1)), extra = engine - traction;
+      if (extra > 0 && gas) p.wheel += extra * (rear ? 3.2 : 1.2) * dt; else p.wheel -= (p.shiftT > 0 ? 5 : gas ? 2.6 - extra * 1.6 : 45) * dt;
+      const room = p.gear ? p.car.tops[p.gear - 1] * 0.97 - p.vs : 0;
+      p.wheel = clamp(p.wheel, 0, Math.max(0, Math.min(room, rear ? 14 : 2.5)));
+      const spin = clamp(p.wheel / 7, 0, 1) * (rear ? 1 : 0.1) * (0.35 + 0.65 * W.grip);
+      p.burn = spin;
       let along = Math.min(engine, traction);
       const stop = brake * (12.5 * W.grip);
       // Воздух: на сухой дороге разгон кончается у предельной скорости машины, в дождь и снег раньше.
       const wall = p.car.drag / KMH * W.top / WEATHER.clear.top;
       if (v > 0.3) along -= stop + 0.35 + p.car.pull * 1.12 * v * v / (wall * wall * wall);
       // Торможение отнимает у шин боковое сцепление, на льду сильнее.
-      const lat = W.lat * p.car.hold * (1 - brake * (p.wrecked ? 0.5 : 0.62 - 0.4 * W.grip));
+      const lat = W.lat * p.car.hold * (1 - 0.5 * p.burn) * (1 - brake * (p.wrecked ? 0.5 : 0.62 - 0.4 * W.grip));
       const side = p.vx * cos - p.vs * sin;
       const hold = -lat * Math.tanh(side / W.soft);
       p.slip = Math.abs(side);
-      p.spin = engine > traction * 0.98 && gas ? 1 : 0;
+      p.spin = p.wheel > 0.8 ? 1 : 0;
       p.acc += (along - p.acc) * (1 - Math.exp(-dt / 0.09));
       p.vx += (along * sin + hold * cos) * dt;
       p.vs += (along * cos - hold * sin * 0.35) * dt;
@@ -421,6 +446,24 @@
       p.hitCool = Math.max(0, p.hitCool - dt);
     }
 
+    // Задний привод на сложных уровнях: газ в пол при вывернутом руле или резкий рывок рулём срывают корму.
+    balance(p, spin, v, dt) {
+      if (!this.level.spin || p.car.drive !== 'rear' || v < 2.5) { p.loose = 0; return; }
+      const into = p.steer * Math.sign(p.yaw) > 0.35 ? 1 : 0, wide = Math.abs(p.yaw);   // руль туда же, куда занесло
+      let push = into * spin * clamp((wide - 0.12) / 0.2, 0, 1.4) * (v < 22 ? 1.5 : 22 / v * 1.5);
+      push += into * clamp((p.slip - 5.5) / 5, 0, 1) * p.input.gas * clamp(v / 40, 0, 1);
+      push += clamp((p.slip - 9.3 / this.wx.grip) / 1.2, 0, 1) * clamp((v - 12) / 25, 0, 1.2);   // рывок рулём на скорости
+      p.loose = push > 0.08 ? p.loose + push * dt : Math.max(0, p.loose - 1.6 * dt);
+      if (p.loose < 0.62) return;
+      p.yawRate += Math.sign(p.yaw) * (3.2 + 40 / (v + 8));
+      this.fail(p, 'spin');
+    }
+
+    fail(p, why) {
+      p.wrecked = true; p.why = why;
+      this.emit('wreck', { player: p.id, why });
+    }
+
     half(p) {
       const T = TYPES[p.type], c = Math.abs(Math.cos(p.yaw)), s = Math.abs(Math.sin(p.yaw));
       return { x: T.w / 2 * c + T.l / 2 * s * 0.8, s: T.l / 2 * c + T.w / 2 * s };
@@ -435,8 +478,7 @@
         this.emit('hit', Object.assign({ player: p.id, kind, amount }, extra));
       }
       if (p.health <= 0) {
-        p.wrecked = true;
-        this.emit('wreck', { player: p.id });
+        this.fail(p, 'hit');
       }
     }
 
@@ -520,6 +562,9 @@
         if (wrongWay) p.oncomingM += p.vs * dt;
         p.wrongWay = wrongWay;
         p.topSpeed = Math.max(p.topSpeed, p.vs);
+        // Стоять посреди трассы можно не дольше десяти секунд
+        p.still = p.vs < 1 && !p.free ? p.still + dt : 0;
+        if (p.still >= IDLE) this.fail(p, 'idle');
         if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }
       }
       this.feed();
@@ -549,5 +594,5 @@
     p.input.gas = !danger && p.vs < cruise ? 1 : 0;
   }
 
-  root.Shashki = { World, WEATHER, TYPES, GARAGE, LEVELS, levelFits, stickFor, LANE, OWN, ONCOMING, KMH, roadFor, autopilot, clamp, rng };
+  root.Shashki = { World, IDLE, WEATHER, TYPES, GARAGE, LEVELS, levelFits, stickFor, LANE, OWN, ONCOMING, KMH, roadFor, autopilot, clamp, rng };
 })(typeof window === 'undefined' ? globalThis : window);

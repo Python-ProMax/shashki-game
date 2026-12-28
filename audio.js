@@ -89,7 +89,11 @@
       tex('rain', weather === 'rain' ? 0.3 : 0);
       for (const n of ['road', 'wet', 'snow']) if (this.tex[n]) set(this.tex[n].rate, 0.75 + v / 160);
       const slide = clamp((Math.abs(p.slip) - 2.2) / 5, 0, 1), lock = p.input.brake > 0.5 && v > 10 ? 1 : 0, grip = dry ? 1 : weather === 'rain' ? 0.3 : 0;
-      tex('skid', grip * Math.min(0.75, slide * 0.7 + (p.spin && v < 25 ? 0.3 : 0)), 0.05);
+      tex('skid', grip * slide * 0.6, 0.05);
+      // Жжёная резина: визг тем выше, чем быстрее крутятся колёса
+      const burn = p.wrecked ? (p.why === 'spin' && v > 2 ? 0.8 : 0) : clamp(p.wheel / 4, 0, 1);
+      tex('burn', (dry ? 0.95 : weather === 'rain' ? 0.3 : 0.05) * burn, 0.06);
+      if (this.tex.burn) set(this.tex.burn.rate, 0.86 + 0.22 * clamp(p.wheel / 12, 0, 1), 0.1);
       tex('skidhard', grip * lock * (0.12 + slide * 0.4), 0.05);
       if (this.tex.skid) set(this.tex.skid.rate, 0.9 + slide * 0.2);
       tex('scrape', p.scrape > 0.4 && v > 3 ? 0.75 : 0, 0.03);

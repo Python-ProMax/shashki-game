@@ -16,6 +16,7 @@
 | Сигнал | Chrysler 1964 года: [217138](https://freesound.org/people/lonemonk/sounds/217138/) | lonemonk | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Проезд мимо машины | Машины на загородной дороге: [844577](https://freesound.org/people/kevp888/sounds/844577/) | kevp888 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Визг шин | Занос: [71739](https://freesound.org/people/audible-edge/sounds/71739/) | audible-edge | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Жжёная резина | Пробуксовка на месте: [71740](https://freesound.org/people/audible-edge/sounds/71740/) | audible-edge | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Визг шин | Резкое торможение: [454687](https://freesound.org/people/YleArkisto/sounds/454687/) | YleArkisto | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Удары и рычаг коробки | Столкновения: [592388](https://freesound.org/people/magnuswaker/sounds/592388/), [587443](https://freesound.org/people/SamsterBirdies/sounds/587443/), [237375](https://freesound.org/people/squareal/sounds/237375/), [329516](https://freesound.org/people/LPA134/sounds/329516/) | magnuswaker, SamsterBirdies, squareal, LPA134 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Скрежет об ограждение | Металл: [675481](https://freesound.org/people/craigsmith/sounds/675481/) | craigsmith | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |

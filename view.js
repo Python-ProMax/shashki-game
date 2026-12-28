@@ -460,8 +460,31 @@
       this.pmrem = new THREE.PMREMGenerator(this.renderer);
       this.glowTex = radial();
       this.meshes = new Map(); this.pool = {}; this.paints = {};
-      this.makeSky(); this.makeLights(); this.makeGlow(); this.makeDecals(); this.makePuffs(); this.makeFall(); this.makePlayer();
+      this.makeSky(); this.makeLights(); this.makeGlow(); this.makeDecals(); this.V = new THREE.Vector3(); this.wind = { value: 0 }; this.makePuffs(); this.makeMarks(); this.makeFall(); this.makePlayer();
       this.slow = 0; this.frames = 0;
+    }
+
+    // Звёзды: случайные точки на небесной сфере, часть собрана в полосу Млечного Пути, яркие редки.
+    makeStars() {
+      const R = Shashki.rng(77), pos = [], col = [], size = [], pole = new THREE.Vector3(0.62, 0.55, 0.56).normalize(), v = new THREE.Vector3();
+      while (size.length < 3600) {
+        const z = R() * 2 - 1, a = R() * Math.PI * 2, q = Math.sqrt(1 - z * z); v.set(q * Math.cos(a), z, q * Math.sin(a));
+        if (v.y < 0.015) continue;
+        const band = Math.exp(-((v.dot(pole) / 0.16) ** 2)), milky = size.length > 2200;
+        if (milky && R() > band) continue;
+        const m = Math.pow(R(), milky ? 9 : 5), warm = R(), haze = Math.min(1, v.y / 0.22), k = (milky ? 0.24 : 0.46) + 1.1 * m;
+        v.multiplyScalar(1400); pos.push(v.x, v.y, v.z);
+        col.push(k * haze * (warm < 0.25 ? 0.78 : 1), k * haze * 0.93, k * haze * (warm > 0.8 ? 0.72 : 1)); size.push(1.6 + 2.5 * m);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
+      this.starU = { ratio: { value: 1 }, t: { value: 0 } };
+      this.stars = new THREE.Points(g, new THREE.ShaderMaterial({
+        uniforms: this.starU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: 'attribute vec3 color;attribute float size;uniform float ratio,t;varying vec3 c;void main(){c=color*(.86+.14*sin(t*(1.5+size)+position.x));gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*ratio;}',
+        fragmentShader: 'varying vec3 c;void main(){gl_FragColor=vec4(c*smoothstep(.5,.12,length(gl_PointCoord-.5)),1.);}'
+      }));
+      this.stars.frustumCulled = false; this.stars.renderOrder = -4; this.scene.add(this.stars);
     }
 
     makeSky() {
@@ -484,8 +507,7 @@
               float f=smoothstep(.62-cloud*.34,.92-cloud*.2,fb(p));
               vec3 cc=mix(low*1.12+sunC*.12*(1.-night),top*1.3,smoothstep(.45,.95,fb(p*1.1+3.))*.55);
               c=mix(c,cc,f*.85*smoothstep(.01,.2,v.y));
-              vec2 q=v.xz/(v.y+.35)*150.;float st=step(.9972,h(floor(q)))*night*(1.-cloud)*(1.-f);
-              c+=st*smoothstep(.5,.1,length(fract(q)-.5))*.9*smoothstep(.05,.3,v.y);}
+            }
             gl_FragColor=vec4(c,1.);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
@@ -493,7 +515,7 @@
       });
       this.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 20), mat);
       this.sky.frustumCulled = false; this.sky.renderOrder = -5;
-      this.scene.add(this.sky);
+      this.scene.add(this.sky); this.makeStars();
       this.envScene = new THREE.Scene();
       this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), mat));
       this.envGround = new THREE.Mesh(new THREE.CircleGeometry(49, 24).rotateX(-Math.PI / 2).translate(0, -2, 0), new THREE.MeshBasicMaterial());
@@ -563,7 +585,7 @@
 
     // Брызги, снежная пыль, дым и искры.
     makePuffs() {
-      const N = 420, g = new THREE.BufferGeometry();
+      const N = 700, g = new THREE.BufferGeometry();
       for (const [k, n] of [['position', 3], ['tint', 4], ['size', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage));
       this.puffs = Array.from({ length: N }, () => ({ life: 0 })); this.puffI = 0; this.sparks = [];
       this.puffMesh = new THREE.Points(g, new THREE.ShaderMaterial({
@@ -572,6 +594,28 @@
         fragmentShader: 'uniform sampler2D map;varying vec4 c;void main(){gl_FragColor=vec4(c.rgb,c.a*texture2D(map,gl_PointCoord).r);if(gl_FragColor.a<.004)discard;}'
       }));
       this.puffMesh.frustumCulled = false; this.puffMesh.renderOrder = 3; this.scene.add(this.puffMesh);
+    }
+    // Чёрные следы резины: лента четырёхугольников, самые старые стираются.
+    makeMarks() {
+      const N = 900;
+      this.marks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ blending: THREE.MultiplyBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }), N);
+      this.marks.setColorAt(0, new THREE.Color(1, 1, 1)); this.marks.frustumCulled = false; this.marks.renderOrder = 1; this.scene.add(this.marks); this.clearMarks();
+    }
+    clearMarks() { this.marks.count = 0; this.markI = 0; this.lastMark = [null, null]; }
+    // Продолжает след колеса i до точки (x, s); dark от 0 до 1
+    mark(i, x, s, dark) {
+      const p = this.lastMark[i];
+      if (dark < 0.06) { this.lastMark[i] = null; return; }
+      if (!p) { this.lastMark[i] = { x, s }; return; }
+      const dx = x - p.x, ds = s - p.s, l = Math.hypot(dx, ds);
+      if (l < 0.35) return;
+      if (l < 6) {
+        const n = this.markI++ % this.marks.instanceMatrix.count, k = 1 - 0.72 * dark;
+        this.M.makeRotationY(-Math.atan2(dx, ds)); this.M.scale(this.V.set(0.23, 1, l * 1.01)); this.M.setPosition((x + p.x) / 2, 0.02, -(s + p.s) / 2);
+        this.marks.setMatrixAt(n, this.M); this.marks.setColorAt(n, this.C.setRGB(k, k, k)); this.marks.count = Math.min(this.markI, this.marks.instanceMatrix.count);
+        this.marks.instanceMatrix.needsUpdate = this.marks.instanceColor.needsUpdate = true;
+      }
+      this.lastMark[i] = { x, s };
     }
     puff(x, s, y, vx, vs, vy, size, life, alpha, shade) {
       Object.assign(this.puffs[this.puffI++ % this.puffs.length], { x, s, y, vx, vs, vy, size, life, full: life, alpha, shade });
@@ -686,6 +730,7 @@
       if (this.env) this.env.dispose();
       this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 100);
       this.scene.environment = this.env.texture;
+      this.stars.visible = this.night && weather === 'clear';
       this.rain.visible = weather === 'rain'; this.snow.visible = weather === 'snow';
       const fall = weather === 'rain' ? this.rain : this.snow;
       fall.material.uniforms.col.value.set(weather === 'rain' ? (this.night ? 0x7e90a8 : 0xc7d3da) : (this.night ? 0xa9b8cc : 0xffffff));
@@ -748,22 +793,36 @@
       this.lamps = every(50, z => [{ x: x1 + 0.7, z, r: 0 }, { x: x0 - 0.7, z: z - 25, r: Math.PI }]);
       inst(pole, std({ color: 0x7f878c, metalness: 0.6, roughness: 0.45 }), this.lamps, true);
 
-      // Деревья: ели и берёзы, одинаковые в каждом отрезке, поэтому стык не виден
-      const R = Shashki.rng(21), pines = [], birches = [], bushes = [];
-      for (let i = 0; i < 230; i++) {
-        const sideR = R() < 0.55 ? 1 : -1, off = 6 + Math.pow(R(), 1.6) * 95, z = -R() * PERIOD;
-        const e = { x: sideR > 0 ? x1 + off : x0 - off, z, r: R() * 6, k: 0.7 + R() * 0.9, t: 0.85 + R() * 0.4 };
-        const v = 0.75 + R() * 0.5, c = new THREE.Color(snow ? 0xc9d6dd : 0xffffff).multiplyScalar(v); e.c = c;
-        const list = R() < 0.55 ? pines : R() < 0.6 ? birches : bushes;
-        list.push(e, Object.assign({}, e, { z: z - PERIOD }));
+      // Деревья, кусты и трава из Blender (nature.js), одинаковые в каждом отрезке, поэтому стык не виден
+      const R = Shashki.rng(21), pines = [], birches = [], bushes = [], grass = [], twin = (list, e) => list.push(e, Object.assign({}, e, { z: e.z - PERIOD }));
+      const tone = (v, warm = 0) => new THREE.Color(v * (1 + warm), v, v * (1 - warm));
+      for (let i = 0; i < 270; i++) {
+        const right = R() < 0.55, off = 6.5 + Math.pow(R(), 1.6) * 95, kind = R(), near = off < 11;
+        const list = kind < 0.45 && !near ? pines : kind < 0.72 && !near ? birches : bushes;
+        twin(list, { x: right ? x1 + off : x0 - off, z: -R() * PERIOD, r: R() * 6.3, k: list === bushes ? 0.7 + R() * 1.1 : 0.62 + R() * 0.62, t: 0.9 + R() * 0.25, c: tone(0.85 + R() * 0.4, (R() - 0.4) * 0.22) });
       }
-      const cone = (r, h, y) => new THREE.ConeGeometry(r, h, 9).translate(0, y, 0);
-      const leaf = snow ? 0x7d9590 : 0x274a30, trunk = 0x4b3a2c;
-      const caps = snow ? [[cone(0.95, 1.5, 6.55), 0xf4f8fb], [cone(1.5, 0.9, 5.2), 0xeef4f8]] : [];
-      inst(merge([[new THREE.CylinderGeometry(0.14, 0.2, 1.4, 6).translate(0, 0.7, 0), trunk], [cone(2.0, 3, 2.6), leaf], [cone(1.6, 2.7, 4.2), leaf], [cone(1.05, 2.5, 5.8), leaf], ...caps]), std({ vertexColors: true, flatShading: true }), pines, true);
-      const crown = (r, x, y, z) => new THREE.IcosahedronGeometry(r, 1).scale(1, 1.2, 1).translate(x, y, z), green = snow ? 0xbccad3 : 0x6d9440;
-      inst(merge([[new THREE.CylinderGeometry(0.1, 0.16, 4, 6).translate(0, 2, 0), 0xdedcd2], [crown(1.5, 0, 4.9, 0), green], [crown(1.1, 0.8, 4.0, 0.3), green], [crown(1.05, -0.75, 4.2, -0.3), green]]), std({ vertexColors: true, flatShading: true }), birches, true);
-      inst(merge([[crown(0.9, 0, 0.6, 0), snow ? 0xe6eef3 : 0x55793a], [crown(0.65, 0.9, 0.4, 0.2), snow ? 0xdde7ee : 0x4b6d35]]), std({ vertexColors: true, flatShading: true }), bushes);
+      // Трава гуще у дороги и растёт пятнами
+      for (let i = 0; i < (this.lowEnd ? 2600 : 6200); i++) {
+        const right = R() < 0.55, off = 2.3 + Math.pow(R(), 1.7) * 34, z = -R() * PERIOD, patch = Math.sin(z * 0.11 + off * 0.35) + Math.sin(z * 0.043 + (right ? 2 : 5));
+        if (patch < -0.7 && R() < 0.8) continue;
+        const k = (snow ? 0.45 : 0.62) + R() * 0.55 + Math.min(0.4, off * 0.02);
+        twin(grass, { x: right ? x1 + off : x0 - off, z, y: -0.08, r: R() * 6.3, k, t: 0.75 + R() * 0.6, c: tone(0.8 + R() * 0.5, R() * 0.28) });
+      }
+      const plant = (name, list, sway, shadow) => {
+        const m = std({ map: this.leafTex(), alphaTest: 0.38, side: THREE.DoubleSide, vertexColors: true, roughness: 0.95 });
+        m.map = m.map.clone(); m.map.needsUpdate = true;
+        m.onBeforeCompile = q => {
+          q.uniforms.wind = this.wind;
+          q.vertexShader = 'uniform float wind;\n' + q.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+            {vec3 o=vec3(instanceMatrix[3]);float a=wind*1.7+o.x*.35+o.z*.21;transformed.xz+=vec2(sin(a)+.4*sin(a*2.7),.6*cos(a*1.3))*${sway.toFixed(3)}*max(0.,position.y);}`);
+          // Листва освещается по общей форме кроны, а не по каждой карточке; зимой её прикрывает снег
+          q.fragmentShader = q.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
+            .replace('#include <color_fragment>', `#include <color_fragment>\n${snow ? `diffuseColor.rgb*=vec3(${name === 'birch' ? '.42,.36,.36' : name === 'grass' ? '.75' : '.6,.62,.66'});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.96),${name === 'grass' ? '.55' : '.42'}*smoothstep(-.25,.7,normalize(vNormal).y+.35));` : ''}`);
+        };
+        m.customProgramCacheKey = () => name + snow;
+        const o = inst(this.plantGeo(name), m, list, shadow); if (name === 'grass') this.grass = o;
+      };
+      plant('spruce', pines, 0.004, true); plant('birch', birches, 0.009, true); plant('bush', bushes, 0.02, true); plant('grass', grass, 0.09, false);
 
       // Электронное табло над дорогой
       const steel = std({ color: 0x737c82, metalness: 0.6, roughness: 0.45 }), wide = x1 + 0.6 - (road.barrier ? -road.median / 2 : x0 - 0.6), cx = x1 + 0.6 - wide / 2;
@@ -776,6 +835,20 @@
         put(new THREE.PlaneGeometry(9, 2.25).translate(7.2, 6.9, z + 0.27), board).receiveShadow = false;
       }
       this.scene.add(land);
+    }
+
+    leafTex() {
+      if (!this.leaves) {
+        const t = this.leaves = new THREE.Texture(), img = new Image();
+        t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+        img.onload = () => { t.image = img; t.needsUpdate = true; this.key = ''; if (this.road) this.setScene(this.road, this.weather, this.night ? 'night' : 'day'); };
+        img.src = window.ShashkiNature.map;
+      }
+      return this.leaves;
+    }
+    plantGeo(name) {
+      const D = window.ShashkiNature[name], g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+      f('position', D.p, 3); f('normal', D.n, 3); f('uv', D.t, 2); f('color', D.c.flatMap(v => [v, v, v]), 3); return g;
     }
 
     vehicle(c) {
@@ -791,7 +864,7 @@
       return m;
     }
 
-    clearCars() { for (const [id, m] of this.meshes) { m.visible = false; this.pool[m.userData.type].push(m); } this.meshes.clear(); }
+    clearCars() { this.clearMarks(); for (const [id, m] of this.meshes) { m.visible = false; this.pool[m.userData.type].push(m); } this.meshes.clear(); }
 
     resize(w, h) {
       this.w = w; this.h = h;
@@ -812,8 +885,8 @@
       this.roll = mix(this.roll || 0, clamp(p.steer * 0.045 * Math.min(1, v / 20), -0.05, 0.05), Math.min(1, dt * 7));
       H.position.set(px, 0, 0); H.rotation.y = -yaw * (p.wrecked ? 1 : 1.15);
       this.heroBody.rotation.set(this.pitch, 0, this.roll);
-      this.spinA = (this.spinA || 0) - v * dt / this.heroR;
-      for (const w of this.heroWheels) { w.rotation.x = this.spinA; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
+      this.spinA = (this.spinA || 0) - v * dt / this.heroR; this.spinB = (this.spinB || 0) - (v + p.wheel) * dt / this.heroR;
+      for (const w of this.heroWheels) { w.rotation.x = w.userData.front && p.car.drive === 'rear' ? this.spinA : this.spinB; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
       const stop = p.input.brake > 0.1 || p.wrecked;
       this.heroBody.userData.head.material = lights ? M.headOn : M.headOff;
       this.heroBody.userData.tail.material = stop ? M.tailStop : lights ? M.tailOn : M.tailOff;
@@ -875,6 +948,18 @@
         const rate = snow ? 26 : wet ? 26 : skid ? 24 : 0;
         if (Math.random() < dt * rate * (skid ? 1.8 : 1)) this.puff(px + x, ps - 1.8, 0.2, (Math.random() - 0.5) * 2 + p.vx * 0.3, v * 0.72, 0.9, skid ? 1.3 : 0.75, 0.7, (snow ? 0.36 : wet ? 0.2 : 0.3) * (skid ? 1.4 : 1), snow ? 1 : 0.8);
       }
+      // Жжёная резина: белый дым из-под ведущих колёс и чёрные следы
+      const dryRoad = !wet && !snow, spun = p.wrecked && p.why === 'spin' && v > 2, burn = spun ? 0.9 : clamp(p.wheel / 5, 0, 1), sinY = Math.sin(yaw), cosY = Math.cos(yaw);
+      this.smoke = (this.smoke || 0) + (dryRoad ? burn * (p.car.power > 400 ? 130 : 70) * dt : 0);
+      const wheelAt = k => { const x = k * 0.78, a = -1.34; return [px + x * cosY + a * sinY, ps + a * cosY - x * sinY]; };
+      while (this.smoke > 1) {
+        this.smoke--; const [x, s] = wheelAt(Math.random() < 0.5 ? -1 : 1), big = 0.8 + Math.random() * 0.7;
+        this.puff(x + (Math.random() - 0.5) * 0.3, s - 0.2, 0.18, (Math.random() - 0.5) * 2.6 + p.vx * 0.2, v * 0.42 - 1.5 * burn, 0.7 + Math.random() * 0.8, big * (0.9 + burn), 1.3 + Math.random() * 1.1, 0.24 + 0.24 * burn, 0.97);
+      }
+      const locked = p.input.brake > 0.5 && v > 9 && !p.held ? 0.55 : 0, slide = clamp((p.slip - 5) / 6, 0, 0.8);
+      const dark = dryRoad && !opt.menu ? Math.max(burn, locked, slide) : 0;
+      [-1, 1].forEach((k, i) => this.mark(i, ...wheelAt(k), dark));
+      this.marks.position.z = ps;
       if (p.scrape > 0.5 && v > 4) this.spark(px + p.side * 0.95, ps + (Math.random() - 0.5) * 3, 0.5, v, 2);
       if (p.wrecked && Math.random() < dt * 28) this.puff(px + (Math.random() - 0.5), ps + 1.6, 0.9, 0, v, 1.8, 1.5, 1.8, 0.45, 0.16);
       this.updatePuffs(ps, dt, night);
@@ -882,7 +967,7 @@
       this.hemi.intensity = this.look.hemi * (opt.menu && night ? 4 : 1);   // ночью в меню машину надо разглядеть
       this.follow(p, px, yaw, v, dt, opt);
       this.sky.position.copy(this.camera.position); this.hills.forEach(h => h.position.set(this.camera.position.x, 0, this.camera.position.z));
-      this.skyU.t.value = t;
+      this.skyU.t.value = t; this.stars.position.copy(this.camera.position); this.starU.t.value = t; this.starU.ratio.value = this.ratio; this.wind.value = t;
       const sd = this.skyU.sun.value;
       this.sun.target.position.set(px, 0, -18); this.sun.position.copy(this.sun.target.position).addScaledVector(sd, 120);
       const fall = wet ? this.rain : snow ? this.snow : null;
@@ -973,7 +1058,7 @@
       const avg = this.slow / this.frames; this.slow = this.frames = 0;
       if (avg < 0.024 || document.hidden) return;
       if (this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.8); this.resize(this.w, this.h); }
-      else if (!this.lowEnd) { this.lowEnd = true; this.sun.castShadow = false; }
+      else if (!this.lowEnd) { this.lowEnd = true; this.sun.castShadow = false; this.grass.count = this.grass.count >> 1; }
     }
   }
   window.ShashkiView = View;

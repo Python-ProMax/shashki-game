@@ -1,6 +1,6 @@
 // Меню, управление, игровой цикл и табло.
 (function () {
-  const { World, WEATHER, GARAGE, levelFits, KMH, autopilot, clamp } = Shashki;
+  const { World, WEATHER, GARAGE, levelFits, KMH, IDLE, autopilot, clamp } = Shashki;
   const $ = id => document.getElementById(id), root = document.documentElement;
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('shashki.' + k)) || d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('shashki.' + k, JSON.stringify(v)); } catch { /* хранилище недоступно */ } } };
   const num = n => Math.round(n).toLocaleString('ru-RU');
@@ -19,6 +19,7 @@
     snow: 'Гололёд. Корму водит, тормозной путь больше чем вдвое длиннее. Рулите заранее.'
   };
 
+  const ENDS = { spin: 'Машину развернуло', idle: 'Стоял 10 секунд' };
   const LEVEL_NOTES = {
     easy: 'Коробка переключается сама. Машин на дороге меньше, удары слабее.',
     medium: 'Коробка переключается сама. Обычный поток, очки ×1,5.',
@@ -44,7 +45,7 @@
     view.clearCars();
     view.setScene(world.road, pick.weather, pick.time);
     me = world.addPlayer(1, pick.car);
-    if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = 3; }
+    if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = 3; me.free = true; }
     view.setHero(pick.car); sound.setCar(pick.car); dash.set(me);
     root.dataset.stick = me.stick; root.dataset.once = world.level.once ? '1' : '';
     view.cam.x = me.x; view.calmCamera(); acc = 0;
@@ -66,9 +67,9 @@
   function finish() {
     const score = Math.round(me.score), old = best[key()] || 0, record = score > old;
     if (record) { best[key()] = score; store.set('best', best); }
-    $('overTitle').textContent = record ? 'Новый рекорд' : world.level.once ? 'Касание' : 'Машина разбита';
+    $('overTitle').textContent = ENDS[me.why] || (record ? 'Новый рекорд' : world.level.once ? 'Касание' : 'Машина разбита');
     $('overScore').textContent = num(score);
-    $('overBest').textContent = record ? (old ? `Прошлый рекорд: ${num(old)}` : 'Первый результат в этих условиях') : `Рекорд в этих условиях: ${num(old)}`;
+    $('overBest').textContent = record ? (old ? `Новый рекорд! Прошлый: ${num(old)}` : 'Первый результат в этих условиях') : `Рекорд в этих условиях: ${num(old)}`;
     const rows = [['Машина', ShashkiCars[pick.car].name], ['Дистанция', (me.s / 1000).toFixed(1).replace('.', ',') + ' км'], ['Максимальная скорость', num(me.topSpeed * KMH) + ' км/ч'], ['Обогнал машин', num(me.passes)], ['Впритирку', num(me.tight)], ['Шашек', num(me.weaves)], ['Лучшая серия', '×' + me.topCombo]];
     if (pick.mode === 'open') rows.push(['По встречке', num(me.oncomingM) + ' м']);
     list($('overRows'), rows);
@@ -135,7 +136,8 @@
     const on = n => keys[n].some(k => held.has(k)) ? 1 : 0, I = me.input;
     I.steer = clamp(on('right') + touch.right - on('left') - touch.left, -1, 1);
     I.brake = Math.max(on('brake'), touch.brake);
-    I.gas = I.brake ? 0 : root.dataset.touch ? 1 : on('gas');   // на телефоне газ всегда нажат
+    // На телефоне газ нажат всегда, кроме торможения; стоя на тормозе, мотор раскручивается
+    I.gas = root.dataset.touch ? (I.brake && me.vs > 1 ? 0 : 1) : on('gas');
   }
 
   // ——— Табло ———
@@ -156,7 +158,8 @@
       if (state === 'menu') continue;
       if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.side); if (e.close && e.kind !== 'oncoming' && Math.random() < 0.4) sound.honk(e.side * -0.5, 0.55, 0.25); }
       else if (e.type === 'hit') { sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
-      else if (e.type === 'wreck') { view.cam.shake = 1.5; overT = 0; }
+      else if (e.type === 'wreck') { if (e.why === 'hit') view.cam.shake = 1.5; overT = e.why === 'idle' ? 1.2 : 0; }
+      else if (e.type === 'launch') view.cam.kick = e.k;
       else if (e.type === 'honk') { const c = world.cars.find(q => q.id === e.id); sound.honk(c ? clamp((c.x - me.x) / 6, -0.8, 0.8) : 0, clamp(1.15 - e.d / 170, 0.3, 1), 0, true); }
       else if (e.type === 'shift') { sound.shift(e.up); }
       else if (e.type === 'neutral') sound.shift(false);
@@ -172,6 +175,8 @@
     put('combo', me.combo > 1 ? '×' + me.combo : '');
     $('comboBar').style.transform = `scaleX(${me.combo ? clamp(me.comboT / 4.5, 0, 1) : 0})`;
     $('health').style.transform = `scaleX(${me.health / 100})`; $('health').dataset.low = me.health < 35 ? '1' : '';
+    const left = Math.ceil(IDLE - me.still), wait = me.still > 1.5 && !me.wrecked && state === 'play';
+    $('still').hidden = !wait; if (wait) { if (left < 8) $('hint').hidden = true; put('stillN', String(left)); $('still').dataset.hot = left < 4 ? '1' : ''; }
     $('wrong').hidden = !(me.wrongWay && state === 'play' && !me.wrecked);
   }
 
