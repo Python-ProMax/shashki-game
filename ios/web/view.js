@@ -4,34 +4,34 @@
   const Scenery = window.ShashkiScenery, { PERIOD, BEHIND, canvas } = Scenery;
   const mix = (a, b, k) => a + (b - a) * k;
 
-  // low — цвет горизонта и дымки, tint — оттенок картины неба, sunI и hemi — сила солнца и рассеянного света
+  // low — цвет горизонта и дымки, high — цвет неба над головой, sunI и hemi — сила солнца и рассеянного света
   const LOOK = {
-    'clear-day': { low: 0xb4d3e4, tint: [1, 1, 1], sun: 0xfff0d6, sunI: 3.6, hemi: 0.9, ground: 0x6f8f45, near: 160, far: 640, env: 1 },
-    'rain-day': { low: 0x8f9ba2, tint: [0.62, 0.66, 0.7], sun: 0xd5e0e6, sunI: 0, hemi: 1.7, ground: 0x4f6440, near: 20, far: 380, env: 1 },
-    'snow-day': { low: 0xcfd8df, tint: [1.08, 1.1, 1.12], sun: 0xfff1de, sunI: 2.3, hemi: 0.75, ground: 0xe9f0f5, near: 20, far: 340, env: 0.9 },
-    'clear-night': { low: 0x18233c, tint: [1, 1, 1], sun: 0x9db8ff, sunI: 0.8, hemi: 0.9, ground: 0x2c3d2a, near: 70, far: 560, env: 1.6 },
-    'rain-night': { low: 0x141c28, tint: [0.018, 0.026, 0.042], sun: 0x8fa6c8, sunI: 0, hemi: 1.1, ground: 0x223024, near: 20, far: 380, env: 1.5 },
-    'snow-night': { low: 0x29354a, tint: [0.05, 0.068, 0.1], sun: 0xa9bfe8, sunI: 0.8, hemi: 0.75, ground: 0x9fb0c6, near: 15, far: 340, env: 1.2 }
+    'clear-day': { low: 0xb4d3e4, high: [0.03, 0.115, 0.36], sun: 0xfff0d6, sunI: 3.6, hemi: 0.9, ground: 0x6f8f45, near: 160, far: 640, env: 1 },
+    'rain-day': { low: 0x8f9ba2, high: [0.3, 0.33, 0.36], sun: 0xd5e0e6, sunI: 0, hemi: 1.7, ground: 0x4f6440, near: 20, far: 380, env: 1 },
+    'snow-day': { low: 0xcfd8df, high: [0.6, 0.65, 0.7], sun: 0xfff1de, sunI: 2.3, hemi: 0.75, ground: 0xe9f0f5, near: 20, far: 340, env: 0.9 },
+    'clear-night': { low: 0x18233c, high: [0.0022, 0.0042, 0.013], sun: 0x9db8ff, sunI: 0.8, hemi: 0.9, ground: 0x2c3d2a, near: 70, far: 560, env: 1.6 },
+    'rain-night': { low: 0x141c28, high: [0.006, 0.009, 0.015], sun: 0x8fa6c8, sunI: 0, hemi: 1.1, ground: 0x223024, near: 20, far: 380, env: 1.5 },
+    'snow-night': { low: 0x29354a, high: [0.02, 0.028, 0.045], sun: 0xa9bfe8, sunI: 0.8, hemi: 0.75, ground: 0x9fb0c6, near: 15, far: 340, env: 1.2 }
   };
   const PAINTS = [0xf2f3f1, 0xd9dcdd, 0x9ba1a6, 0x3b4046, 0x15171a, 0x7d1a1c, 0x173a6b, 0x2f6d8c, 0x8a7a5c, 0x1f4a37, 0xb9bec2, 0xeeeeea];
 
   // ——— Машины ———
   // Все кузова и колёса — модели из Blender (hnx.js, models.js). Здесь места колёс и табличек в метрах: x вбок, a вперёд, y вверх
   const CARS = {
-    hnx: { r: 0.3, wheels: [1.3, -1.23], radii: [0.3, 0.314], track: [0.755, 0.765], glow: [0.62, 0.78], front: { y: 0.578, h: 0.085 }, back: { y: 0.86, h: 0.075 }, name: { y: 0.737, h: 0.094 } },
-    mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], glow: [0.66, 0.84], front: { y: 0.575, h: 0.215 }, back: { y: 0.835, h: 0.12 }, name: { y: 0.755, h: 0.062, x: -0.43 } },
-    fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], glow: [0.72, 0.84], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } },
-    ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], glow: [0.64, 0.82], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } },
-    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], glow: [0.7, 0.98], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } },
-    e34: { r: 0.324, wheels: [1.515, -1.246], radii: [0.324, 0.324], track: [0.735, 0.7475], glow: [0.6, 0.76], front: { y: 0.79, h: 0.05 }, back: { y: 0.93, h: 0.07 }, name: { y: 0.92, h: 0.045, x: -0.5 } },
-    e36: { r: 0.3135, wheels: [1.4565, -1.2435], radii: [0.3135, 0.3135], track: [0.704, 0.7105], glow: [0.6, 0.76], front: { y: 0.745, h: 0.05 }, back: { y: 0.94, h: 0.07 }, name: { y: 0.94, h: 0.045, x: -0.45 } },
-    mgw: { r: 0.327, wheels: [1.535, -1.265], radii: [0.327, 0.327], track: [0.769, 0.7645], glow: [0.62, 0.72], front: { y: 0.68, h: 0.1 }, back: { y: 0.9, h: 0.075 }, name: { y: 0.88, h: 0.045, x: -0.5 } },
-    tlc: { r: 0.401, wheels: [1.565, -1.285], radii: [0.401, 0.401], track: [0.82, 0.8175], glow: [0.76, 1.08], front: { y: 0.965, h: 0.1 }, back: { y: 1.24, h: 0.09 }, name: { y: 0.87, h: 0.055, x: -0.52 } },
-    xiu: { r: 0.3595, wheels: [1.56, -1.44], radii: [0.3595, 0.358], track: [0.836, 0.8245], glow: [0.72, 0.9], front: { y: 0.52, h: 0.075 }, back: { y: 0.69, h: 0.01 }, name: { y: 0.8, h: 0.045, x: -0.5 } },
-    m90: { r: 0.35, wheels: [1.6035, -1.3785], radii: [0.35, 0.354], track: [0.8125, 0.797], glow: [0.68, 0.92], front: { y: 0.835, h: 0.075 }, back: { y: 0.985, h: 0.085 }, name: { y: 0.77, h: 0.045, x: -0.5 } },
-    p91: { r: 0.343, wheels: [1.2595, -1.1905], radii: [0.343, 0.364], track: [0.7915, 0.8], glow: [0.62, 0.72], front: { y: 0.615, h: 0.075 }, back: { y: 0.8, h: 0.05 }, name: { y: 0.672, h: 0.045 } },
-    f8s: { r: 0.35, wheels: [1.345, -1.375], radii: [0.35, 0.364], track: [0.836, 0.8225], glow: [0.63, 0.718], front: { y: 0.535, h: 0.07 }, back: { y: 0.87, h: 0.055 }, name: { y: 0.55, h: 0.05 } },
-    m60: { r: 0.343, wheels: [1.5955, -1.2935], radii: [0.343, 0.341], track: [0.79, 0.783], glow: [0.64, 0.88], front: { y: 0.785, h: 0.07 }, back: { y: 0.96, h: 0.08 }, name: { y: 0.77, h: 0.045, x: -0.47 } }
+    hnx: { r: 0.3, wheels: [1.3, -1.23], radii: [0.3, 0.314], track: [0.755, 0.765], front: { y: 0.578, h: 0.085 }, back: { y: 0.86, h: 0.075 }, name: { y: 0.737, h: 0.094 } },
+    mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], front: { y: 0.575, h: 0.215 }, back: { y: 0.835, h: 0.12 }, name: { y: 0.755, h: 0.062, x: -0.43 } },
+    fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } },
+    ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } },
+    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } },
+    e34: { r: 0.324, wheels: [1.515, -1.246], radii: [0.324, 0.324], track: [0.735, 0.7475], front: { y: 0.79, h: 0.05 }, back: { y: 0.93, h: 0.07 }, name: { y: 0.92, h: 0.045, x: -0.5 } },
+    e36: { r: 0.3135, wheels: [1.4565, -1.2435], radii: [0.3135, 0.3135], track: [0.704, 0.7105], front: { y: 0.745, h: 0.05 }, back: { y: 0.94, h: 0.07 }, name: { y: 0.94, h: 0.045, x: -0.45 } },
+    mgw: { r: 0.327, wheels: [1.535, -1.265], radii: [0.327, 0.327], track: [0.769, 0.7645], front: { y: 0.68, h: 0.1 }, back: { y: 0.9, h: 0.075 }, name: { y: 0.88, h: 0.045, x: -0.5 } },
+    tlc: { r: 0.401, wheels: [1.565, -1.285], radii: [0.401, 0.401], track: [0.82, 0.8175], front: { y: 0.965, h: 0.1 }, back: { y: 1.24, h: 0.09 }, name: { y: 0.87, h: 0.055, x: -0.52 } },
+    xiu: { r: 0.3595, wheels: [1.56, -1.44], radii: [0.3595, 0.358], track: [0.836, 0.8245], front: { y: 0.52, h: 0.075 }, back: { y: 0.69, h: 0.01 }, name: { y: 0.8, h: 0.045, x: -0.5 } },
+    m90: { r: 0.35, wheels: [1.6035, -1.3785], radii: [0.35, 0.354], track: [0.8125, 0.797], front: { y: 0.835, h: 0.075 }, back: { y: 0.985, h: 0.085 }, name: { y: 0.77, h: 0.045, x: -0.5 } },
+    p91: { r: 0.343, wheels: [1.2595, -1.1905], radii: [0.343, 0.364], track: [0.7915, 0.8], front: { y: 0.615, h: 0.075 }, back: { y: 0.8, h: 0.05 }, name: { y: 0.672, h: 0.045 } },
+    f8s: { r: 0.35, wheels: [1.345, -1.375], radii: [0.35, 0.364], track: [0.836, 0.8225], front: { y: 0.535, h: 0.07 }, back: { y: 0.87, h: 0.055 }, name: { y: 0.55, h: 0.05 } },
+    m60: { r: 0.343, wheels: [1.5955, -1.2935], radii: [0.343, 0.341], track: [0.79, 0.783], front: { y: 0.785, h: 0.07 }, back: { y: 0.96, h: 0.08 }, name: { y: 0.77, h: 0.045, x: -0.47 } }
   };
   const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};
@@ -53,6 +53,26 @@
       }
     }
     return best;
+  }
+
+  // Где у модели светятся фары (или фонари): точки по ширине лампы на правой стороне, share — доля света.
+  // Верхний стоп-сигнал и отражатели в бампере лежат далеко по высоте от самой лампы и не считаются, у P91 — и ходовые огни внизу
+  const lampCache = {};
+  function lampsOf(name, back) {
+    const key = name + back; if (lampCache[key]) return lampCache[key];
+    const g = modelGeo(name, name === 'hnx' && !back ? 'popup' : 'body')[back ? 'tail' : 'head'], p = g.attributes.position.array, I = g.index.array, all = [];
+    for (let i = 0; i < I.length; i += 3) {
+      const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], x = (p[a] + p[b] + p[c]) / 3; if (x < 0) continue;
+      const s = Math.abs((p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[c] - p[a]) * (p[b + 1] - p[a + 1])) / 2;   // площадь, видная прямо сзади или спереди
+      if (s > 1e-7 && !(name === 'p91' && !back && p[a + 1] < 0.55)) all.push({ x, y: (p[a + 1] + p[b + 1] + p[c + 1]) / 3, z: (p[a + 2] + p[b + 2] + p[c + 2]) / 3, s });
+    }
+    const sum = l => l.reduce((q, e) => q + e.s, 0), total = sum(all); all.sort((a, b) => a.y - b.y);
+    let half = 0, mid = 0; for (const e of all) if ((half += e.s) >= total / 2) { mid = e.y; break; }
+    const near = all.filter(e => Math.abs(e.y - mid) < 0.2), bins = {}, full = sum(near);
+    for (const e of near) (bins[Math.floor(e.x / 0.2)] || (bins[Math.floor(e.x / 0.2)] = [])).push(e);
+    const spot = l => { const s = sum(l), m = k => l.reduce((q, e) => q + e[k] * e.s, 0) / s; return { x: m('x'), y: m('y'), z: m('z'), share: s / full }; };
+    const list = Object.values(bins).map(spot).filter(e => e.share > 0.05), outer = near.filter(e => e.x > 0.35);
+    return lampCache[key] = { list, one: spot(outer.length ? outer : near) };   // one — середина лампы целиком
   }
 
   // ——— Текстуры ———
@@ -93,16 +113,16 @@
       this.pmrem = new THREE.PMREMGenerator(this.renderer);
       this.glowTex = radial();
       this.meshes = new Map(); this.pool = {}; this.paints = {};
-      this.wind = { value: 0 }; this.roadShift = { value: 0 }; this.makeStars(); Scenery.makeSky(this); this.makeLights(); this.makeGlow(); this.makeDecals(); this.makeUnder(); this.V = new THREE.Vector3(); this.makePuffs(); this.makeMarks(); this.makeFall(); this.makePlayer();
+      this.wind = { value: 0 }; this.roadShift = { value: 0 }; Scenery.makeSky(this); this.makeStars(); this.makeLights(); this.makeGlow(); this.makeDecals(); this.makeUnder(); this.makeBeams(); this.V = new THREE.Vector3(); this.makePuffs(); this.makeMarks(); this.makeFall(); this.makePlayer();
       this.slow = 0; this.frames = 0;
     }
 
     // Качество: сколько точек рисовать, сколько проб у смаза, какой подробности тени. На телефоне точек меньше: экран мельче
     setGfx(name) {
-      const phone = matchMedia('(pointer: coarse)').matches, G = { high: [phone ? 1.8e6 : 5.6e6, 12, 2048], mid: [phone ? 1.05e6 : 3e6, phone ? 7 : 9, 2048], low: [phone ? 0.7e6 : 1.5e6, 5, 1024] }[name] || null;
+      const phone = matchMedia('(pointer: coarse)').matches, G = { high: [phone ? 1.8e6 : 5.6e6, 12, 2048], mid: [phone ? 0.94e6 : 2.65e6, phone ? 7 : 9, 2048], low: [phone ? 0.7e6 : 1.5e6, 5, 1024] }[name] || null;
       if (!G || name === this.gfx && this.budget) return;
       this.gfx = name; [this.budget, this.taps] = G; this.cut = 1; this.slow = this.frames = 0; this.was = 0; this.settled = name === 'high';
-      this.lean = name === 'low'; this.key = ''; if (this.blur) { this.blur.dispose(); this.blur = null; }
+      this.clouds.quality(...(name === 'low' ? [1024, 320, 32, 128] : phone && name === 'mid' ? [1536, 400, 40, 192] : [2048, 512, 48, 192])); this.lean = name === 'low'; this.key = ''; if (this.blur) { this.blur.dispose(); this.blur = null; }
       const S = this.sun.shadow; if (S.mapSize.x !== G[2]) { S.mapSize.set(G[2], G[2]); if (S.map) { S.map.dispose(); S.map = null; } }
       if (this.w) this.resize(this.w, this.h);
     }
@@ -121,13 +141,16 @@
       extra.position.set(0, 1, -5); this.scene.add(extra); this.air.visible = true;
       const wheels = Object.values(this.rolling || {}); for (const s of wheels) { s.begin(); s.put(0, 0.4, -6, 0, 0, 60, false); s.end(); }
       this.camera.position.set(0, 2, 6); this.camera.lookAt(0, 1, -9); this.camera.updateMatrixWorld();
-      this.draw(0.01, 30, 0, null, []);
+      this.draw(0.01, 30, 0, null, []); this.blur.warm(this.weather === 'rain' ? ['echo', 'wet'] : this.weather === 'clear' && !this.night ? ['rays', 'sun', 'dry'] : ['dry']);
       this.scene.remove(extra); box.dispose(); tinted.dispose(); shown.forEach(([o, v]) => { o.visible = v; }); for (const s of wheels) { s.begin(); s.end(); }
     }
 
     draw(time, v, vx, hero, cars) {
       this.blur = this.blur || new ShashkiBlur(this.renderer, this.taps);
-      this.blur.render(this.scene, this.camera, time, v, vx, hero, cars);
+      const wet = this.weather === 'rain', R = this.road, z = this.land.position.z;
+      this.blur.render(this.scene, this.camera, time, v, vx, hero, cars, wet
+        ? { wet: Scenery.tex('wet', { data: true }), road: [R.railLeft - 0.5, R.railRight + 0.5, z, R.barrier ? 0 : -1.3], night: this.night ? 1 : 0, clock: this.wind.value }
+        : this.weather === 'clear' && !this.night ? { sun: this.skyU.sun.value, glare: this.glare || (this.glare = new THREE.Color(1, 0.93, 0.8)) } : null);
     }
 
     wheelSet(type, part) {
@@ -150,11 +173,11 @@
       }
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('size', new THREE.Float32BufferAttribute(size, 1));
-      this.starU = { ratio: { value: 1 }, t: { value: 0 }, pan: { value: null }, hillT: { value: null } };
+      this.starU = { ratio: { value: 1 }, t: { value: 0 }, hillT: { value: null } };
       this.stars = new THREE.Points(g, new THREE.ShaderMaterial({
-        uniforms: this.starU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-        vertexShader: `attribute vec3 color;attribute float size;uniform float ratio,t;uniform sampler2D pan,hillT;varying vec3 c;${Scenery.SPHERE}void main(){vec3 v=normalize(position);vec2 q=look(v);vec3 s=texture2D(pan,q).rgb;float e=(degrees(asin(v.y))+1.)/11.25;
-          c=color*(.86+.14*sin(t*(1.5+size)+position.x))*(1.-smoothstep(.012,.05,s.g))*(e<1.?1.-texture2D(hillT,vec2(q.x,e)).a:1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*ratio;}`,
+        uniforms: Object.assign(this.starU, this.clouds.out), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `attribute vec3 color;attribute float size;uniform float ratio,t;uniform sampler2D hillT;varying vec3 c;${Scenery.SPHERE}${ShashkiClouds.GLSL}void main(){vec3 v=normalize(position);vec2 q=look(v);float e=(degrees(asin(v.y))+1.)/11.25;
+          c=color*(.86+.14*sin(t*(1.5+size)+position.x))*smoothstep(.55,1.,cloud(v).a)*(e<1.?1.-texture2D(hillT,vec2(q.x,e)).a:1.);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_PointSize=size*ratio;}`,
         fragmentShader: 'varying vec3 c;void main(){gl_FragColor=vec4(c*smoothstep(.5,.12,length(gl_PointCoord-.5)),1.);}'
       }));
       this.stars.frustumCulled = false; this.stars.renderOrder = -4; this.scene.add(this.stars);
@@ -205,6 +228,25 @@
       this.M.makeScale(w, 1, l).setPosition(x, this.weather === 'snow' ? 0.13 : 0.035, z);
       this.decals.setMatrixAt(this.decalN, this.M);
       this.decals.setColorAt(this.decalN++, this.C.setRGB(r * f, g * f, b * f));
+    }
+
+    // Свет на дороге: веер начинается у самой лампы и расходится туда, куда она смотрит
+    makeBeams() {
+      const map = canvas(64, 128, (c, w, h) => { const d = c.createImageData(w, h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const l = 1 - (y + 0.5) / h, half = 0.1 + 0.38 * Math.pow(l, 0.75), q = clamp(1 - Math.abs((x + 0.5) / w - 0.5) / half, 0, 1), k = q * q * (3 - 2 * q) * Math.min(1, l * 9) * Math.pow(1 - l, 1.4), i = (y * w + x) * 4; d.data[i] = d.data[i + 1] = d.data[i + 2] = 255 * k; d.data[i + 3] = 255; } c.putImageData(d, 0, 0); });
+      this.beams = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, -0.5), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, toneMapped: false }), 260);
+      this.beams.setColorAt(0, new THREE.Color(0)); this.beams.frustumCulled = false; this.beams.renderOrder = 2; this.scene.add(this.beams); this.beamN = 0;
+    }
+    // turn — поворот вокруг вертикали, при нуле веер светит вперёд по дороге
+    addBeam(x, z, turn, w, l, r, g, b) {
+      if (this.beamN >= 260) return;
+      const f = Math.exp(Math.min(0, z) * this.glowU.fade.value);
+      this.M.makeScale(w, 1, l); this.R.makeRotationY(turn).multiply(this.M).setPosition(x, this.weather === 'snow' ? 0.135 : 0.04, z);
+      this.beams.setMatrixAt(this.beamN, this.R); this.beams.setColorAt(this.beamN++, this.C.setRGB(r * f, g * f, b * f));
+    }
+    // Лампа светит в сторону (dx, dz): сбоку ореол слабеет, с обратной стороны его нет
+    lampGlow(x, y, z, dx, dz, r, g, b, size) {
+      const c = this.camera.position, ex = c.x - x, ez = c.z - z, k = clamp(((ex * dx + ez * dz) / (Math.hypot(ex, ez) || 1) + 0.12) / 0.75, 0, 1);
+      if (k > 0.02) this.addGlow(x + dx * 0.07, y, z + dz * 0.07, r * k, g * k, b * k, size);
     }
 
     // Мягкая тень вплотную под машиной: она есть и в пасмурную погоду
@@ -351,13 +393,13 @@
       if (key === this.key) return;
       this.key = key; this.weather = weather; this.night = time === 'night'; this.road = road;
       const L = this.look = LOOK[weather + '-' + time], col = c => new THREE.Color(c);
-      this.skyU.sun.value.set(...(this.night ? [0.42, 0.4, -0.8] : [-0.55, 0.52, -0.5])).normalize();
+      this.moveSun(0);
       this.scene.fog = new THREE.Fog(L.low, L.near, L.far);
       this.renderer.toneMappingExposure = this.night ? 1.35 : weather === 'snow' ? 0.88 : 0.95;
       this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
       this.sun.castShadow = weather === 'clear';
       this.hemi.color.set(L.low).lerp(col(0xffffff), 0.35); this.hemi.groundColor.set(L.ground).multiplyScalar(0.6); this.hemi.intensity = L.hemi;
-      this.beam.intensity = this.night ? 300 : 0; this.beam.visible = this.night;
+      this.beam.intensity = this.night ? 230 : 0; this.beam.visible = this.night;
       this.glowU.fade.value = weather === 'clear' ? 0.0022 : 0.006;
       this.envGround.material.color.set(weather === 'snow' ? L.ground : 0x4a4d4e).multiplyScalar(this.night ? 0.12 : 0.6);
       Scenery.setSky(this, L, weather, this.night);
@@ -367,6 +409,14 @@
       fall.material.uniforms.col.value.set(weather === 'rain' ? (this.night ? 0x7e90a8 : 0xc7d3da) : (this.night ? 0xa9b8cc : 0xffffff));
       Scenery.buildRoad(this, road, weather);
       if (this.w) { Scenery.update(this); this.warm(); }
+    }
+
+    // Солнце медленно ходит по небу перед дорогой: полный путь туда и обратно занимает 14 минут. Луна стоит на месте
+    moveSun(dt) {
+      this.day = (this.day || 0) + dt; const s = this.skyU.sun.value;
+      if (this.night) { s.set(0.42, 0.4, -0.8).normalize(); return; }
+      const k = this.day * Math.PI * 2 / 840 - 0.62, a = 1.05 * Math.sin(k), e = 0.3 + 0.07 * Math.cos(k * 2);
+      s.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     }
 
     vehicle(c) {
@@ -404,7 +454,7 @@
     render(world, p, alpha, dt, opt = {}) {
       const M = this.mats(), night = this.night, wet = this.weather === 'rain', snow = this.weather === 'snow', lights = night || wet || snow;
       const ps = mix(p.ps, p.s, alpha), px = mix(p.px, p.x, alpha), yaw = mix(p.pyaw, p.yaw, alpha), v = p.vs, t = world.time;
-      this.glowN = this.decalN = this.underN = 0;
+      this.glowN = this.decalN = this.underN = this.beamN = 0;
       this.land.position.z = BEHIND + ((ps % PERIOD) + PERIOD) % PERIOD; Scenery.update(this);
 
       // Игрок
@@ -432,15 +482,26 @@
       if (this.heroLamps) this.heroLamps.visible = lights;
       dress(this.heroBody.userData.head, lights ? M.headOn : M.headOff);
       dress(this.heroBody.userData.tail, stop ? M.tailStop : lights ? M.tailOn : M.tailOff);
-      const cs = Math.cos(yaw), sn = Math.sin(yaw), local = (lx, lz) => [px + lx * cs - lz * sn, lx * sn + lz * cs];
+      // Свет привязан к лампам самой модели: он наклоняется с кузовом и поворачивается вместе с машиной
+      const cs = Math.cos(yaw), sn = Math.sin(yaw), wetK = wet ? 1 : snow ? 0.5 : 0.6, dayK = night ? 1 : 0.3, V = this.V;
+      this.hero.updateMatrixWorld(true); const B = this.heroBody.matrixWorld;
+      const red = stop ? 1 : lights ? 0.42 : 0, tail = lampsOf(p.type, true), head = lampsOf(p.type, false);
       for (const k of [-1, 1]) {
-        const [gx, gz] = local(k * this.heroS.glow[0], this.heroT.l / 2 + 0.03);
-        if (lights || stop) this.addGlow(gx, this.heroS.glow[1], gz, stop ? 1.3 : 0.55, 0.06, 0.04, stop ? 1.5 : 0.8);
-        if (lights && (wet || snow)) this.addDecal(gx, gz + 1.6, 0.7, 5, (stop ? 0.5 : 0.2) * (wet ? 1 : 0.22) * (night ? 1 : 0.35), 0.01, 0.01);
+        if (red) {
+          for (const e of tail.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2.2) * red; this.lampGlow(V.x, V.y, V.z, -sn, cs, 0.95 * q, 0.045 * q, 0.03 * q, stop ? 1.1 : 0.75); }
+          V.set(tail.one.x * k, tail.one.y, tail.one.z).applyMatrix4(B);
+          this.addBeam(V.x, V.z, Math.PI - yaw, 2.6, stop ? 7 : 5, red * 0.62 * wetK * dayK, 0.012 * red, 0.01 * red);
+        }
+        if (lights) {
+          for (const e of head.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2); this.lampGlow(V.x, V.y, V.z, sn, -cs, q, 0.94 * q, 0.8 * q, night ? 1.5 : 0.9); }
+          V.set(head.one.x * k, head.one.y, head.one.z).applyMatrix4(B);
+          if (night) this.addBeam(V.x, V.z, -yaw - k * 0.02, 6.5, 26, 0.2, 0.18, 0.14);
+        }
       }
       if (night) {
-        this.beam.position.set(px, 1.3, -1.4); this.beam.target.position.set(px + sn * 40, 0, -40 * cs);
-        this.addDecal(px + sn * 9, -11, 5.5, 17, 0.1, 0.09, 0.07);
+        // Прожектор стоит между фарами, чуть выше них: иначе дорога перед машиной почти не освещена
+        V.set(0, head.one.y, head.one.z).applyMatrix4(B); this.beam.position.set(V.x, Math.max(1, V.y), V.z);
+        this.beam.target.position.set(V.x + sn * 40, 0, V.z - 40 * cs);
       }
 
       // Остальные машины
@@ -460,22 +521,22 @@
         if (close) this.rollCar(c, x, z, m.rotation.y, U.spin * 0.33);
         dress(U.head, lights ? M.headOn : M.headOff);
         dress(U.tail, braking ? M.tailStop : lights ? M.tailOn : M.tailOff);
-        const half = T.l / 2, lx = T.w / 2 - 0.35, back = z + (own ? half : -half), front = z - (own ? half : -half);
-        const ty = c.type === 'truck' ? 0.86 : c.type === 'bus' ? 1.15 : c.type === 'van' ? 1.05 : 0.88, hy = c.type === 'truck' || c.type === 'bus' ? 0.9 : 0.72;
-        for (const q of [-lx, lx]) {
-          if (own && (lights || braking)) {
-            this.addGlow(x + q, ty, back + 0.12, braking ? 1.2 : 0.6, 0.05, 0.03, braking ? 1.5 : 1.0);
-            if (wet || snow) this.addDecal(x + q, back + 2.6, 0.8, 7, (braking ? 0.55 : 0.26) * (wet ? 1 : 0.35) * (night ? 1 : 0.35), 0.012, 0.01);
+        const half = T.l / 2, ry = m.rotation.y, fc = Math.cos(ry), fs = Math.sin(ry), hl = lampsOf(c.type, false).one, tl = lampsOf(c.type, true).one;
+        // Точка лампы (k — сторона машины) в мире; фары смотрят в (-fs, -fc), фонари обратно
+        const X = (e, k) => x + e.x * k * fc + e.z * fs, Z = (e, k) => z - e.x * k * fs + e.z * fc;
+        const blink = c.hurt > 0 ? blinkOn && own ? 2 : 0 : blinkOn ? c.blink * (own ? 1 : -1) : 0;
+        for (const k of [-1, 1]) {
+          const tx = X(tl, k), tz = Z(tl, k), hx = X(hl, k), hz = Z(hl, k);
+          if (lights || braking) {
+            const q = braking ? 1.1 : 0.6; this.lampGlow(tx, tl.y, tz, fs, fc, q, q * 0.045, q * 0.03, braking ? 1.4 : 0.95);
+            if (own && z > -140) this.addBeam(tx, tz, ry + Math.PI, 2.6, braking ? 7 : 5, (braking ? 0.6 : 0.26) * wetK * dayK, 0.01, 0.008);
           }
-          if (!own && (lights || c.honk > 0)) {
-            const f = c.honk > 0 && t % 0.3 < 0.15 ? 2 : 1;
-            this.addGlow(x + q, hy, front + 0.15, 1.15 * f, 1.05 * f, 0.85 * f, (night ? 2.6 : 1.3) * f);
-            if (wet) { const n = night ? 1 : 0.4; this.addDecal(x + q, front + 4, 0.9, 10, 0.4 * n, 0.37 * n, 0.3 * n); }
+          if (lights || c.honk > 0) {
+            const f = c.honk > 0 && t % 0.3 < 0.15 ? 2 : 1; this.lampGlow(hx, hl.y, hz, -fs, -fc, 1.15 * f, 1.05 * f, 0.85 * f, (night ? 2.3 : 1.2) * f);
+            if (night && z > -260) this.addBeam(hx, hz, ry, 5, 17, 0.15, 0.137, 0.11);
           }
+          if (blink === 2 || blink === k) { this.lampGlow(tx, tl.y, tz, fs, fc, 1.5, 0.62, 0.05, 1.3); this.lampGlow(hx, hl.y, hz, -fs, -fc, 1.5, 0.62, 0.05, 1.1); }
         }
-        if (night) this.addDecal(x, own ? front - 8 : front + 8, 4.6, 14, 0.13, 0.12, 0.095);
-        if (c.blink && blinkOn || c.hurt > 0 && blinkOn && own)
-          for (const q of c.hurt > 0 ? [-1, 1] : [c.blink]) { this.addGlow(x + q * (T.w / 2 - 0.12), ty, back + 0.12, 1.5, 0.62, 0.05, 1.4); this.addGlow(x + q * (T.w / 2 - 0.12), hy, front - 0.1, 1.5, 0.62, 0.05, 1.1); }
         if ((wet || snow) && z < 5 && z > -130 && Math.random() < dt * (T.l > 8 ? 34 : 13))
           this.puff(x + (Math.random() - 0.5) * T.w, c.s - c.dir * half, 0.3, (Math.random() - 0.5) * 1.5, c.v * c.dir * 0.55, 0.8, T.l > 8 ? 1.7 : 1.1, 0.8, wet ? 0.16 : 0.24, snow ? 1 : 0.75);
       }
@@ -515,7 +576,8 @@
       this.hemi.intensity = this.look.hemi * (opt.menu && night ? 4 : 1);   // ночью в меню машину надо разглядеть
       this.follow(p, px, yaw, v, dt, opt);
       this.sky.position.copy(this.camera.position);
-      this.skyU.t.value = t; this.stars.position.copy(this.camera.position); this.starU.t.value = t; this.starU.ratio.value = this.ratio; this.wind.value = t;
+      this.stars.position.copy(this.camera.position); this.starU.t.value = t; this.starU.ratio.value = this.ratio; this.wind.value = t;
+      this.moveSun(dt); this.clouds.step(dt);
       const sd = this.skyU.sun.value;
       this.sun.target.position.set(px, 0, -18); this.sun.position.copy(this.sun.target.position).addScaledVector(sd, 120);
       const fall = wet ? this.rain : snow ? this.snow : null;
@@ -536,6 +598,7 @@
       const G = this.glow.geometry; G.setDrawRange(0, this.glowN);
       for (const k in G.attributes) G.attributes[k].needsUpdate = true;
       this.under.count = this.underN; this.under.instanceMatrix.needsUpdate = true;
+      this.beams.count = this.beamN; this.beams.instanceMatrix.needsUpdate = true; this.beams.instanceColor.needsUpdate = true;
       this.decals.count = this.decalN; this.decals.instanceMatrix.needsUpdate = true; this.decals.instanceColor.needsUpdate = true;
       // Выдержка растёт вместе со скоростью: до 30 км/ч её нет, на 100 км/ч смаз лёгкий, на 200 сильный; разгон добавляет ещё
       const fast = clamp((v - 8) / 60, 0, 1.2), open = this.calm || opt.menu || this.noBlur ? 0 : 0.021 * Math.pow(fast, 1.25) * (1 + 0.35 * clamp(this.cam.g, 0, 1));

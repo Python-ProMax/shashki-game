@@ -64,36 +64,36 @@
   const SPHERE = 'vec2 look(vec3 v){return vec2(atan(v.x,-v.z)/6.2831853+.5,asin(clamp(v.y,0.,1.))/1.5707963);}';
   function makeSky(view) {
     const c = () => ({ value: new THREE.Color() });
-    const U = view.skyU = {
-      pan: { value: null }, hillT: { value: null }, low: c(), tint: c(), sunC: c(), hillC: c(), sun: { value: new THREE.Vector3() },
-      cover: { value: 0 }, night: { value: 0 }, hill: { value: 0 }, t: { value: 0 }
-    };
+    view.clouds = new window.ShashkiClouds(view.renderer);
+    const U = view.skyU = Object.assign(view.clouds.out, {
+      hillT: { value: null }, low: c(), high: c(), sunC: c(), hillC: c(), sun: { value: new THREE.Vector3() }, cover: { value: 0 }, night: { value: 0 }, hill: { value: 0 }
+    });
+    // gain не равен единице у неба для отражений: в нём нет самого солнца, его блик даёт источник света
     const mat = gain => new THREE.ShaderMaterial({
       uniforms: Object.assign({ gain: { value: gain } }, U), side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
       vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);${gain === 1 ? 'gl_Position.z=gl_Position.w*.99999;' : ''}}`,
-      fragmentShader: `varying vec3 d;uniform sampler2D pan,hillT;uniform vec3 low,tint,sunC,sun,hillC;uniform float cover,night,hill,t,gain;
-        ${SPHERE}
+      fragmentShader: `varying vec3 d;uniform sampler2D hillT;uniform vec3 low,high,sunC,sun,hillC;uniform float cover,night,hill,gain;
+        ${SPHERE}${window.ShashkiClouds.GLSL}
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-        void main(){vec3 v=normalize(d);vec2 q=look(v);
-          vec3 c=texture2D(pan,vec2(fract(q.x+t*.00006),clamp(q.y,.003,.997))).rgb;
-          float thick=smoothstep(.08,.5,min(c.r,c.g)*mix(1.,6.,night));
-          c=mix(low,c*tint,smoothstep(-.004,mix(.05,.16,cover),v.y));
-          float s=max(dot(v,sun),0.);
+        void main(){vec3 v=normalize(d);float up=max(v.y,0.),s=max(dot(v,sun),0.);
+          vec3 c=mix(high,mix(high,low,.42),exp(-up*5.));vec4 m=cloud(v);
           if(night>.5){
-            float disc=smoothstep(.99958,.99966,s);vec3 a=normalize(cross(sun,vec3(0,1,0))),b=cross(a,sun);vec2 m=vec2(dot(v,a),dot(v,b))*230.;
-            float sea=smoothstep(.35,.7,n(m*.55+3.)*.65+n(m*1.5)*.35);
-            c+=sunC*((disc*(1.25-.55*sea)+pow(s,900.)*.35+pow(s,60.)*.05)*(1.-cover)*(1.-.75*thick)+pow(s,14.)*.03);
-          }else c+=sunC*(pow(s,1400.)*14.+pow(s,90.)*.32+pow(s,10.)*.10)*(1.-cover);
+            if(cover<.5&&s>.98){float disc=smoothstep(.99958,.99966,s);vec3 a=normalize(cross(sun,vec3(0,1,0))),b=cross(a,sun);vec2 g=vec2(dot(v,a),dot(v,b))*230.;
+              float sea=smoothstep(.35,.7,n(g*.55+3.)*.65+n(g*1.5)*.35);c+=sunC*(disc*(1.25-.55*sea)+pow(s,900.)*.35);}
+            c+=sunC*(pow(s,60.)*.05+pow(s,14.)*.03)*(1.-cover);
+          }else c+=sunC*(${gain === 1 ? 'smoothstep(.99985,.99993,s)*6.+pow(s,2600.)*1.4+' : ''}pow(s,220.)*.32+pow(s,28.)*.16+pow(s,6.)*.07)*(1.-cover);
+          c=mix(low,c*m.a+m.rgb,smoothstep(-.004,mix(.07,.2,cover),v.y));float open=m.a;
           float e=(degrees(asin(clamp(v.y,-1.,1.)))+1.)/11.25;
-          if(hill>0.&&e>0.&&e<1.){vec4 m=texture2D(hillT,vec2(q.x,e));c=mix(c,mix(m.rgb*hillC,low,.10+.40*exp(-max(v.y,0.)*26.)),m.a*hill);}
+          if(hill>0.&&e>0.&&e<1.){vec4 m=texture2D(hillT,vec2(look(v).x,e));c=mix(c,mix(m.rgb*hillC,low,.10+.40*exp(-max(v.y,0.)*26.)),m.a*hill);open*=1.-m.a;}
           gl_FragColor=vec4(c*gain+(h(gl_FragCoord.xy)-.5)/400.,1.);
           #include <colorspace_fragment>
+          ${gain === 1 ? 'gl_FragColor.a=open;' : ''}
         }`
     });
     view.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 32), mat(1));
     view.sky.frustumCulled = false; view.sky.renderOrder = 5;   // после всего непрозрачного: небо считается только там, где его видно
-     view.scene.add(view.sky);
+    view.scene.add(view.sky);
     view.envScene = new THREE.Scene();
     view.envMat = mat(1.25); view.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), view.envMat));
     view.envGround = new THREE.Mesh(new THREE.CircleGeometry(49, 24).rotateX(-Math.PI / 2).translate(0, -2, 0), new THREE.MeshBasicMaterial());
@@ -101,14 +101,14 @@
   }
 
   function setSky(view, L, weather, night) {
-    const U = view.skyU, opt = { mip: false, aniso: 1 };
-    const light = () => { if (view.env) view.env.dispose(); view.env = view.pmrem.fromScene(view.envScene, 0, 0.1, 100); view.scene.environment = view.env.texture; };
+    const U = view.skyU;
     view.envMat.uniforms.gain.value = weather === 'snow' ? 0.72 : weather === 'rain' ? 1.05 : 1.25;
-    U.low.value.set(L.low); U.tint.value.setRGB(...L.tint); U.sunC.value.set(L.sun); U.cover.value = weather === 'clear' ? 0 : 1; U.night.value = night ? 1 : 0;
+    U.low.value.set(L.low); U.high.value.setRGB(...L.high); U.sunC.value.set(L.sun); U.cover.value = weather === 'clear' ? 0 : 1; U.night.value = night ? 1 : 0;
     U.hill.value = weather === 'clear' ? 1 : 0; U.hillC.value.setRGB(...(night ? [0.035, 0.05, 0.085] : [0.95, 0.98, 1.02]));
-    U.pan.value = tex(weather !== 'clear' ? 'over' : night ? 'night' : 'day', opt); U.hillT.value = tex('hills', opt);
-    view.starU.pan.value = U.pan.value; view.starU.hillT.value = U.hillT.value;
-    light(); if (!U.pan.value.userData.ready) tex(weather !== 'clear' ? 'over' : night ? 'night' : 'day', opt, light);
+    U.hillT.value = tex('hills', { mip: false, aniso: 1 }); view.starU.hillT.value = U.hillT.value;
+    view.clouds.set(weather + '-' + (night ? 'night' : 'day'), U.sun.value);
+    const light = () => { if (view.env) view.env.dispose(); view.env = view.pmrem.fromScene(view.envScene, 0, 0.1, 100); view.scene.environment = view.env.texture; };
+    light(); if (!U.hillT.value.userData.ready) tex('hills', { mip: false, aniso: 1 }, light);
   }
 
   // ——— Полотно ———
@@ -157,8 +157,8 @@
           float paint=smoothstep(.22,.42,mac.g);
           diffuseColor.rgb=mac*mix(.62,.95,paint)*mix(.38+.62*st,.8+.2*st,paint);
           vec3 b3=texture2D(normT,vRoad.xy/1.5).rgb*2.-1.;float rough=1.-.55*paint;rgh=.93-.12*paint;
-          ${wet ? `float pd=smoothstep(.42,.86,texture2D(wetT,suv).r);
-          diffuseColor.rgb*=mix(.46,.30,pd);rgh=mix(.44,.09,pd);rough*=.55*(1.-pd);
+          ${wet ? `float pd=smoothstep(.34,.72,texture2D(wetT,suv).r);
+          diffuseColor.rgb*=mix(.46,.30,pd);rgh=mix(.3,.07,pd);rough*=.55*(1.-pd);
           float nearK=1.-smoothstep(10.,34.,length(vViewPosition));vec2 rp=(drops(vRoad.xy*5.,clock*1.6)+drops(vRoad.yx*3.7+9.,clock*1.3))*nearK*(.05+.22*pd);` : 'vec2 rp=vec2(0.);'}
           bump=normalize(vec3(b3.r*rough+rp.x,max(b3.b,.2),-b3.g*rough+rp.y));`;
       q.fragmentShader = head + (snow ? 'uniform sampler2D snowT,highT;' : 'uniform sampler2D roadT,stoneT,wetT;') + '\n' + q.fragmentShader
