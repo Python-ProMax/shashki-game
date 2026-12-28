@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:4.4rem;touch-action:
 h1{font-size:5rem;font-weight:800;line-height:.95;margin-bottom:1rem}
 legend{font-size:1.7rem;padding:0;margin-bottom:.6rem}
 fieldset{margin-bottom:1.2rem}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr);gap:.5rem}.four label span{font-size:1.55rem;padding:.7rem .2rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr);gap:.5rem}.four label span{font-size:1.55rem;padding:.7rem .2rem}.five{grid-template-columns:repeat(5,1fr);gap:.4rem}.five label span{font-size:1.4rem;letter-spacing:-.01em;padding:.7rem 0}
 label{position:relative;cursor:pointer}
 label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 label span{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-height:4.4rem;padding:.7rem .6rem;border-radius:.9rem;background:var(--deep);font-size:1.7rem;font-weight:700;line-height:1.1;text-align:center}
@@ -61,12 +61,12 @@ label svg{width:4.2rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:
 #hint p+p{margin-top:.6rem}#hint .mob{display:none}
 kbd{font:inherit;font-weight:700;display:inline-block;min-width:2.5rem;padding:0 .6rem;margin-left:.8rem;border-radius:.5rem;background:var(--white);color:#122}kbd+kbd{margin-left:.2rem}
 .dash{position:absolute;right:var(--pr);bottom:var(--pb);display:flex;align-items:flex-end;gap:1.4rem;text-shadow:none}
-.dials{display:grid;grid-template-columns:1fr 1fr;gap:.6rem 1rem;width:43rem}.dials svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 .4rem 1.2rem rgba(0,0,0,.45))}.dials .hp{grid-column:1/-1;margin:0}
+.dials{width:26rem}.dials svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 .4rem 1.2rem rgba(0,0,0,.45))}.dials .hp{margin:.6rem 0 0}
 #gate{width:15rem;filter:drop-shadow(0 .5rem 1.2rem rgba(0,0,0,.45))}#gate.live{pointer-events:auto;cursor:grab;touch-action:none}#gate.grab{cursor:grabbing}
 .bezel{fill:#c3c9ce}.face{fill:#0d1014}.tick{stroke:#e9edf0;stroke-width:1.6}.tick.big{stroke-width:4}.tick.hot{stroke:#ff4a3d}
 .red,.cam{fill:none;stroke-width:9}.red{stroke:#d5261a}.cam{stroke:rgba(255,210,31,.38)}
-.dials text{text-anchor:middle;fill:#f3f5f6;font-weight:700}.dials .num{font-size:21px}.dials .small{font-size:18px}.dials .num.hot{fill:#ff6b5f}.dials .unit{font-size:11.5px;font-weight:500;fill:#aab3bb}
-.dials .kmh{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}.dials .gear{font-size:44px;font-weight:800;fill:var(--go)}
+.dials text{text-anchor:middle;fill:#f3f5f6;font-weight:700}.dials .num{font-size:21px}.dials .num.hot{fill:#ff6b5f}.dials .unit{font-size:11.5px;font-weight:500;fill:#aab3bb}
+.dials .kmh{font:700 39px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;text-anchor:end;fill:#8fe3ff}.dials .ghost{opacity:.1}.lcd{fill:#04121a;stroke:#39444d;stroke-width:1.5}.dials .gear{font-size:27px;font-weight:800;fill:var(--go)}
 #dial .lamp{font-size:14px;font-weight:800;fill:#3a4149}#dial .lamp.on{fill:var(--go)}
 .needle path{fill:#ff3b2d}.hub{fill:#1d2126;stroke:#59626a;stroke-width:2}#dial.beep .bezel{fill:#ff3b2d}
 .plate{fill:url(#gMetal);stroke:#1a1e22;stroke-width:3}.lip{fill:none;stroke:#c9d1d7;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.slot{fill:none;stroke:#07090b;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
@@ -104,9 +104,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 [data-full] .fs,[data-full] #fsMenu{display:none!important}
 [data-touch][data-state=menu] #fsMenu{display:flex;align-items:center;gap:.8rem;position:fixed;z-index:2;top:var(--pt);right:var(--pr);border:0;border-radius:1rem;background:rgba(9,20,34,.72);padding:0 1.6rem;min-height:5.2rem;font-weight:700;font-size:1.8rem}
 
-/* Заезд на телефоне: приборы вверху слева, счёт вверху справа, руль под левой рукой, педали и рычаг под правой */
-[data-touch] .dash{display:contents}[data-touch] .dials{position:absolute;left:var(--pl);top:var(--pt);width:33rem}[data-touch] .dials .hp{font-size:1.7rem}
-[data-touch] .tl{left:auto;right:var(--pr);top:calc(var(--pt) + 6.6rem);text-align:right}[data-touch] #score{font-size:4rem}
+/* Заезд на телефоне: кнопки и под ними приборы вверху слева, счёт вверху справа, руль под левой рукой, педали и рычаг под правой */
+[data-touch] .tr{left:var(--pl);right:auto}
+[data-touch] .dash{display:contents}[data-touch] .dials{position:absolute;left:var(--pl);top:calc(var(--pt) + 6.6rem);width:20rem}[data-touch] .dials .hp{font-size:1.7rem}
+[data-touch] .tl{left:auto;right:var(--pr);text-align:right}[data-touch] #score{font-size:4rem}
 [data-touch] #gate{display:none}[data-touch] #gate.live{display:block;position:absolute;right:var(--pr);bottom:calc(var(--pb) + 17rem);width:22.6rem}
 [data-form=land] .mid{top:3%}[data-form=land] #combo{font-size:5rem;min-height:5rem}[data-form=land] #still{top:16%}
 [data-form=land] .sheet{width:44rem;padding:2rem 2.6rem}[data-form=land] .sheet dl{margin:.8rem 0 1rem;gap:.2rem 1.4rem}[data-form=land] .sheet h2{font-size:2.8rem;margin-bottom:.6rem}[data-form=land] #overScore{font-size:4.8rem}
@@ -120,7 +121,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 @keyframes turn{0%,25%{transform:rotate(90deg)}60%,100%{transform:none}}
 /* Сжатое меню телефона: подпись и выбор в одну строку, характеристики в два столбца */
 [data-touch] h1{font-size:4rem;margin-bottom:1.2rem}[data-touch] #terms fieldset{display:grid;grid-template-columns:9.6rem 1fr;align-items:center;margin-bottom:.9rem}[data-touch] #terms legend{float:left;margin:0;grid-column:1}
-[data-touch] #terms .row{grid-column:2}[data-touch] #terms .four{grid-template-columns:1fr 1fr;gap:.6rem}[data-touch] #terms label svg{display:none}[data-touch] #terms label span{font-size:1.7rem;min-height:4.8rem;padding:.4rem}[data-touch] #terms .four label span{min-height:4.4rem}
+[data-touch] #terms .row{grid-column:2}[data-touch] #terms .four{grid-template-columns:1fr 1fr;gap:.6rem}[data-touch] #terms label svg{display:none}[data-touch] #terms label span{font-size:1.7rem;min-height:4.8rem;padding:.4rem}[data-touch] #terms .four label span{min-height:4.4rem}[data-touch] .five label span{font-size:1.5rem}
 [data-touch] #levelNote,[data-touch] #note,[data-touch] #extra{display:none}[data-touch] #about{min-height:0}
 [data-touch] #garage legend{display:none}[data-touch] #garage label span{min-height:5rem}[data-touch] .model{margin-top:.4rem}[data-touch] .model h2{font-size:3.6rem}[data-touch] #badge{width:5.6rem}
 [data-touch] #spec{grid-template-columns:auto 1fr;margin:.8rem 0;gap:.2rem 1.2rem;font-size:1.7rem}[data-touch] #garage .grip{margin-bottom:1rem}[data-touch] #best{margin-top:.6rem}

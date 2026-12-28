@@ -38,7 +38,7 @@
   }
 
   let world, me, state = 'menu', last = 0, acc = 0, overT = 0, seed = Date.now() % 1e9;
-  const STEP = 1 / 120, dash = new ShashkiDash($('dial'), $('speedo'), $('gate'), (col, row) => state === 'play' && world.lever(me, col, row));
+  const STEP = 1 / 120, dash = new ShashkiDash($('dial'), $('gate'), (col, row) => state === 'play' && world.lever(me, col, row));
 
   function build(playing) {
     world = new World({ mode: pick.mode, weather: pick.weather, level: playing ? pick.level : 'medium', seed: seed++ });
@@ -151,7 +151,7 @@
     for (const b of document.querySelectorAll('[data-hold]')) b.classList.toggle('down', !!touch[b.dataset.hold]);
   }
   for (const zone of document.querySelectorAll('[data-zone]')) {
-    const [a, b] = zone.dataset.zone.split(' '), seam = a === 'gas' ? 0.07 : 0;
+    const [a, b] = zone.dataset.zone.split(' '), seam = b === 'gas' ? 0.07 : 0;
     const feel = e => { const r = zone.getBoundingClientRect(), q = (e.clientX - r.left) / r.width - 0.5; fingers.set(e.pointerId, Math.abs(q) < seam ? [a, b] : [q < 0 ? a : b]); press(); };
     zone.addEventListener('pointerdown', e => { e.preventDefault(); zone.setPointerCapture(e.pointerId); feel(e); });
     zone.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) feel(e); });

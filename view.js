@@ -21,7 +21,8 @@
     hnx: { r: 0.3, wheels: [1.3, -1.23], radii: [0.3, 0.314], track: [0.755, 0.765], glow: [0.62, 0.78], front: { y: 0.578, h: 0.085 }, back: { y: 0.86, h: 0.075 }, name: { y: 0.737, h: 0.094 } },
     mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], glow: [0.66, 0.84], front: { y: 0.575, h: 0.215 }, back: { y: 0.835, h: 0.12 }, name: { y: 0.755, h: 0.062, x: -0.43 } },
     fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], glow: [0.72, 0.84], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } },
-    ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], glow: [0.64, 0.82], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } }
+    ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], glow: [0.64, 0.82], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } },
+    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], glow: [0.7, 0.98], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } }
   };
   const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};

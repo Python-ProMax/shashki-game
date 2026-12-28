@@ -1,4 +1,4 @@
-// Приборы: стрелочные тахометр и спидометр и рычаг механики. Рисуются в SVG, стрелки двигает update(), рычаг можно вести пальцем.
+// Приборы: стрелочный тахометр с электронным спидометром внутри и рычаг механики. Рисуются в SVG, стрелки двигает update(), рычаг можно вести пальцем.
 (function () {
   const NS = 'http://www.w3.org/2000/svg', { clamp } = Shashki;
   const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
@@ -10,8 +10,8 @@
 
   class Dash {
     // onLever(col, row) двигает рычаг в игре и возвращает false, если передача не воткнулась
-    constructor(dial, speedo, gate, onLever) {
-      this.dial = dial; this.speedo = speedo; this.gate = gate; this.onLever = onLever; this.seen = {};
+    constructor(dial, gate, onLever) {
+      this.dial = dial; this.gate = gate; this.onLever = onLever; this.seen = {};
       gate.addEventListener('pointerdown', e => {
         if (!this.lever || this.drag) return;
         e.preventDefault(); gate.setPointerCapture(e.pointerId);
@@ -24,36 +24,23 @@
       gate.addEventListener('contextmenu', e => e.preventDefault());
     }
 
-    // Круглый прибор: шкала от нуля до max, major — шаг с цифрой, step — самая мелкая риска
-    scale(svg, { max, major, mid, step, unit, hot = Infinity, name = v => v, size = '' }) {
-      const ang = v => FROM + SWEEP * v / max;
-      svg.replaceChildren(el('circle', { cx: 120, cy: 120, r: 118, class: 'bezel' }), el('circle', { cx: 120, cy: 120, r: 111, class: 'face' }));
-      if (hot < max) svg.append(el('path', { d: arc(ang(hot), ang(max), 101), class: 'red' }));
-      const top = svg.lastChild;
-      for (let v = 0; v <= max; v += step) {
-        const big = v % major === 0, a = ang(v), [x0, y0] = at(a, 106), [x1, y1] = at(a, big ? 90 : v % mid === 0 ? 96 : 100), h = v >= hot ? ' hot' : '';
-        svg.append(el('path', { d: `M${x0} ${y0}L${x1} ${y1}`, class: (big ? 'tick big' : 'tick') + h }));
-        if (big) { const [x, y] = at(a, 74); svg.append(el('text', { x, y: y + 7, class: 'num ' + size + h }, name(v))); }
-      }
-      svg.append(el('text', { x: 120, y: 76, class: 'unit' }, unit));
-      const needle = el('g', { class: 'needle' }); needle.append(el('path', { d: 'M117.5 142L118.8 26H121.2L122.5 142Z' }), el('circle', { cx: 120, cy: 120, r: 11, class: 'hub' }));
-      return { ang, max, needle, top, turn: v => needle.setAttribute('transform', `rotate(${ang(clamp(v, 0, max)).toFixed(2)} 120 120)`) };
-    }
-
-    // Шкалы свои у каждой машины: разметка, красная зона, порог V-CAM, предел скорости.
+    // Шкала своя у каждой машины: разметка, красная зона, порог V-CAM. Скорость — цифрами на экране внутри.
     set(p) {
-      const info = ShashkiCars[p.type], car = p.car, red = car.redline - 200;
+      const info = ShashkiCars[p.type], car = p.car, red = car.redline - 200, max = this.max = info.dial * 1000, s = this.dial;
+      const ang = this.ang = v => FROM + SWEEP * v / max;
       this.seen = {}; this.drag = null; this.box = car.box;
-      const T = this.tacho = this.scale(this.dial, { max: info.dial * 1000, major: 1000, mid: 500, step: 250, unit: '×1000 об/мин', hot: red, name: v => v / 1000 });
-      if (car.vtec) T.top.after(el('path', { d: arc(T.ang(car.vtec.rpm), T.ang(red), 101), class: 'cam' }));
-      this.lamp = el('text', { x: 120, y: 95, class: 'lamp' }, car.vtec ? 'V-CAM' : '');
-      this.gear = el('text', { x: 120, y: 196, class: 'gear' }, '1');
-      this.dial.append(this.lamp, this.gear, el('text', { x: 120, y: 216, class: 'unit' }, 'передача'), T.needle);
-
-      const max = Math.ceil(parseFloat(info.top) * 1.08 / 20) * 20, wide = max > 240;
-      const V = this.meter = this.scale(this.speedo, { max, major: wide ? 40 : 20, mid: wide ? 20 : 10, step: wide ? 10 : 5, unit: 'км/ч', size: 'small' });
-      this.speed = el('text', { x: 120, y: 196, class: 'kmh' }, '0');
-      this.speedo.append(this.speed, V.needle);
+      s.replaceChildren(el('circle', { cx: 120, cy: 120, r: 118, class: 'bezel' }), el('circle', { cx: 120, cy: 120, r: 111, class: 'face' }), el('path', { d: arc(ang(red), ang(max), 101), class: 'red' }));
+      if (car.vtec) s.append(el('path', { d: arc(ang(car.vtec.rpm), ang(red), 101), class: 'cam' }));
+      for (let v = 0; v <= max; v += 250) {
+        const big = v % 1000 === 0, a = ang(v), [x0, y0] = at(a, 106), [x1, y1] = at(a, big ? 90 : v % 500 === 0 ? 96 : 100), hot = v >= red ? ' hot' : '';
+        s.append(el('path', { d: `M${x0} ${y0}L${x1} ${y1}`, class: (big ? 'tick big' : 'tick') + hot }));
+        if (big) { const [x, y] = at(a, 75); s.append(el('text', { x, y: y + 7, class: 'num' + hot }, v / 1000)); }
+      }
+      this.lamp = el('text', { x: 120, y: 92, class: 'lamp' }, car.vtec ? 'V-CAM' : '');
+      this.speed = el('text', { x: 158, y: 183, class: 'kmh' }, '0'); this.gear = el('text', { x: 120, y: 222, class: 'gear' }, '1');
+      this.needle = el('g', { class: 'needle' }); this.needle.append(el('path', { d: 'M117.5 142L118.8 26H121.2L122.5 142Z' }), el('circle', { cx: 120, cy: 120, r: 11, class: 'hub' }));
+      s.append(el('text', { x: 120, y: 74, class: 'unit' }, '×1000 об/мин'), this.lamp, el('rect', { x: 74, y: 144, width: 92, height: 54, rx: 7, class: 'lcd' }),
+        el('text', { x: 158, y: 183, class: 'kmh ghost' }, '888'), this.speed, el('text', { x: 120, y: 194, class: 'unit' }, 'км/ч'), this.gear, this.needle);
 
       const manual = car.box === 'manual', g = this.gate;
       this.lever = manual && p.stick === 'gate';
@@ -130,7 +117,7 @@
 
     update(p, kmh) {
       const put = (k, v, f) => { if (this.seen[k] !== v) { this.seen[k] = v; f(v); } };
-      this.tacho.turn(p.rpm); this.meter.turn(p.vs * kmh);
+      this.needle.setAttribute('transform', `rotate(${this.ang(clamp(p.rpm, 0, this.max)).toFixed(2)} 120 120)`);
       put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; });
       const label = this.box === 'auto' ? 'D' : this.box === 'robot' ? 'D' + p.gear : p.gear || 'N';
       put('g', label, v => { this.gear.textContent = v; });

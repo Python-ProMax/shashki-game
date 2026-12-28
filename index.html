@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Шашки на трассе</title>
-<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из четырёх машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
+<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из пяти машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -38,11 +38,12 @@
   <p id="note"></p>
 </section>
 <section class="sign" id="garage">
-  <fieldset><legend>Автомобиль</legend><div class="row four">
+  <fieldset><legend>Автомобиль</legend><div class="row four five">
     <label><input type="radio" name="car" value="hnx" id="c-hnx"><span>HNX</span></label>
     <label><input type="radio" name="car" value="mga" id="c-mga"><span>MGA45</span></label>
     <label><input type="radio" name="car" value="fgt" id="c-fgt"><span>FGT500</span></label>
     <label><input type="radio" name="car" value="ldp" id="c-ldp"><span>LDP</span></label>
+    <label><input type="radio" name="car" value="bmx" id="c-bmx"><span>BMX5M</span></label>
   </div></fieldset>
   <div class="model"><svg id="badge" viewBox="0 0 100 80" aria-hidden="true"><path class="frame"/><path class="line"/><path class="mark"/><path class="shade"/></svg><h2 id="carName"></h2></div>
   <p id="about"></p>
@@ -64,10 +65,10 @@
   <div class="mid"><div id="combo"></div><div class="bar"><i id="comboBar"></i></div><div id="pops" aria-live="off"></div></div>
   <div id="wrong" hidden>Встречка: очки ×3</div>
   <div id="still" hidden><b id="stillN">10</b><span>Не стой! Трасса живая</span></div>
-  <div id="hint" hidden><p class="desk"><kbd>W</kbd> газ <kbd>S</kbd> тормоз <kbd>A</kbd> <kbd>D</kbd> руль <kbd>C</kbd> камера <kbd>P</kbd> пауза</p><p id="stickHint"></p><p class="desk"><kbd>W</kbd> + <kbd>S</kbd> на месте: раскрутить мотор. Отпустите <kbd>S</kbd>, и машина выстрелит.</p><p class="mob">Слева руль, справа педали: газ и тормоз. Обе педали на месте раскручивают мотор.</p><p>Обгоняйте впритирку то слева, то справа: за каждую шашку очки удваиваются.</p></div>
-  <div class="dash"><svg id="gate" viewBox="0 0 150 170" role="img" aria-label="Рычаг коробки передач"></svg><div class="dials"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Тахометр"></svg><svg id="speedo" viewBox="0 0 240 240" role="img" aria-label="Спидометр"></svg><div class="hp"><span>Прочность</span><i><b id="health"></b></i></div></div></div>
+  <div id="hint" hidden><p class="desk"><kbd>W</kbd> газ <kbd>S</kbd> тормоз <kbd>A</kbd> <kbd>D</kbd> руль <kbd>C</kbd> камера <kbd>P</kbd> пауза</p><p id="stickHint"></p><p class="desk"><kbd>W</kbd> + <kbd>S</kbd> на месте: раскрутить мотор. Отпустите <kbd>S</kbd>, и машина выстрелит.</p><p class="mob">Слева руль, справа педали: тормоз и газ. Обе педали на месте раскручивают мотор.</p><p>Обгоняйте впритирку то слева, то справа: за каждую шашку очки удваиваются.</p></div>
+  <div class="dash"><svg id="gate" viewBox="0 0 150 170" role="img" aria-label="Рычаг коробки передач"></svg><div class="dials"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Тахометр и скорость"></svg><div class="hp"><span>Прочность</span><i><b id="health"></b></i></div></div></div>
   <div class="pads wheel" data-zone="left right"><i data-hold="left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></i><i data-hold="right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></i></div>
-  <div class="pads pedals" data-zone="gas brake"><i data-hold="gas"><span>Газ</span></i><i data-hold="brake"><span>Тормоз</span></i></div>
+  <div class="pads pedals" data-zone="brake gas"><i data-hold="brake"><span>Тормоз</span></i><i data-hold="gas"><span>Газ</span></i></div>
   <div class="shift"><button type="button" data-shift="down" aria-label="Передача ниже"><svg viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></svg></button><button type="button" data-shift="up" aria-label="Передача выше"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg></button></div>
 </div>
 
@@ -82,6 +83,7 @@
   <li><b>MGA45, холостой ход</b> Mini Cooper S 2019, контактный микрофон: <a href="https://freesound.org/people/TheLittleCrow/sounds/669618/" target="_blank" rel="noopener">669618</a>, TheLittleCrow, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Мотор FGT500</b> V8 350, прогазовки; Chrysler, холостой ход: <a href="https://freesound.org/people/lonemonk/sounds/238847/" target="_blank" rel="noopener">238847</a>, <a href="https://freesound.org/people/lonemonk/sounds/240671/" target="_blank" rel="noopener">240671</a>, lonemonk, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Мотор LDP</b> Lada Niva, холостой ход и обороты: <a href="https://freesound.org/people/dobrymolodec/sounds/187029/" target="_blank" rel="noopener">187029</a>, dobrymolodec, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Мотор BMX5M</b> BMW M5, V8, прогазовки: <a href="https://freesound.org/people/Omidzamani/sounds/755507/" target="_blank" rel="noopener">755507</a>, Omidzamani, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
   <li><b>Отстрелы в выпуске</b> Audi R8, холостой ход и отстрелы: <a href="https://freesound.org/people/Jonas_Jocys/sounds/457733/" target="_blank" rel="noopener">457733</a>, Jonas_Jocys, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Сигнал</b> Сигнал 1: <a href="https://freesound.org/people/DeVern/sounds/349922/" target="_blank" rel="noopener">349922</a>, DeVern, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Сигнал</b> Сигнал 2: <a href="https://freesound.org/people/etcd_09/sounds/435497/" target="_blank" rel="noopener">435497</a>, etcd_09, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
