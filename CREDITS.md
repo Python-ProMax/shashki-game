@@ -30,3 +30,5 @@
 Машины HNX, MGA45 и FGT500, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
 
 3D-графика: [three.js](https://threejs.org), лицензия MIT.
+
+Буквы на значке FGT500: контуры шрифта [Playball](https://fonts.google.com/specimen/Playball), лицензия SIL OFL 1.1.

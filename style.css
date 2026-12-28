@@ -33,7 +33,7 @@ label svg{width:42px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;
 #note{margin:6px 0 0;font-size:16px;min-height:2.7em}
 #levelNote{margin:-5px 0 11px;font-size:16px;min-height:2.7em}
 .model{display:flex;align-items:center;gap:12px;margin-top:2px}.model h2{font-size:42px;font-weight:800;line-height:1}
-#badge{width:66px;flex:none}#badge .frame{fill:#0a1f3c;stroke:var(--white);stroke-width:6;stroke-linejoin:round}#badge .mark{fill:var(--white)}
+#badge{width:66px;flex:none}#badge .frame{fill:#0a1f3c;stroke:var(--white);stroke-width:6;stroke-linejoin:round}#badge .mark{fill:var(--white)}#badge .line{fill:none;stroke:#eef2f6;stroke-width:1.7}#badge .shade{fill:#7d878f}
 #about{margin:6px 0 0;font-size:16px;min-height:2.7em}
 #spec{grid-template-columns:auto 1fr;margin:8px 0 10px;gap:3px 12px;font-size:16.5px}#spec dt{color:#c6d8f0;white-space:nowrap}#spec dd{text-align:right}
 .grip strong{font-weight:800}

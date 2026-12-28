@@ -83,7 +83,10 @@
     for (const i of document.querySelectorAll('#menu input')) { i.checked = pick[i.name] === i.value; if (i.name === 'level') i.disabled = !levelFits(pick.car, i.value); }
     const car = ShashkiCars[pick.car], box = GARAGE[pick.car].box, level = LEVEL_NOTES[pick.level];
     $('levelNote').textContent = (level[box] || level) + (box === 'manual' ? '' : ' Хардкор доступен только на механике.');
-    $('badge').querySelector('.frame').setAttribute('d', car.frame); $('badge').querySelector('.mark').setAttribute('d', car.sign);
+    const badge = c => $('badge').querySelector('.' + c);
+    for (const [c, d] of [['frame', car.frame], ['line', car.line], ['mark', car.sign], ['shade', car.shade]]) badge(c).setAttribute('d', d || '');
+    badge('mark').style.cssText = car.line ? 'stroke:#fff;stroke-width:1.3' : '';
+    badge('frame').style.cssText = car.field ? `fill:${car.field};stroke-width:${car.rim}` : '';
     $('carName').textContent = car.name; $('about').textContent = car.about; $('extra').textContent = car.extra;
     $('handling').style.width = car.score * 10 + '%'; $('handlingWord').textContent = car.handling;
     list($('spec'), [['Мощность', car.power], ['Момент', car.torque], ['Мотор', car.engine], ['Коробка', car.box], ['Привод', car.drive], ['До 100 км/ч', car.sprint], ['Максимум', car.top]]);
