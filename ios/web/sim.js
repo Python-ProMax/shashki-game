@@ -184,7 +184,7 @@
       const v0 = (base + (this.rand() - 0.5) * 18) * (heavy ? 0.9 : 1) * this.wx.flow / KMH;
       const x = (dir > 0 ? this.road.own : this.road.oncoming)[lane];
       const c = {
-        id: this.nextId++, type, dir, lane, x, s, v: v0, v0, a: 0, push: 0, pushV: 0, give: 0, color: Math.floor(this.rand() * 1000),
+        id: this.nextId++, type, dir, lane, x, s, v: v0, v0, a: 0, push: 0, pushV: 0, color: Math.floor(this.rand() * 1000),
         blink: 0, change: null, think: 2 + this.rand() * 8, hurt: 0, honk: 0, px: x, ps: s, rel: {}
       };
       this.cars.push(c);
@@ -328,14 +328,7 @@
       // Смещение после удара возвращается к полосе.
       c.pushV += (-c.push * 2.2 - c.pushV * 2.4) * dt;
       c.push += c.pushV * dt;
-      // Кто-то протискивается между рядами: водитель прижимается к дальнему краю своей полосы.
-      let give = 0;
-      if (c.dir > 0 && !c.change) for (const p of this.players) {
-        const d = (c.s - p.s), off = Math.abs(p.x - c.x), T = TYPES[c.type], long = (T.l + TYPES[p.type].l) / 2;
-        if (d > -long && d < long + 6 + Math.max(0, p.vs - c.v) * 1.6 && off > 1.2 && off < 2.7) give = (p.x < c.x ? 1 : -1) * ((LANE - T.w) / 2 - (T.l > 8 ? 0.15 : 0.35));
-      }
-      c.give += clamp(give - c.give, -0.9 * dt, 0.9 * dt);
-      c.x = (c.base === undefined ? c.x : c.base) + c.push + c.give;
+      c.x = (c.base === undefined ? c.x : c.base) + c.push;
     }
 
     // ——— Коробка передач ———
