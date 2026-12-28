@@ -14,6 +14,14 @@
 | Моторы BM34E525 и BM36E325 | BMW M3, рядная шестёрка: [415276](https://freesound.org/people/ikbenraar/sounds/415276/) | ikbenraar | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Мотор MG124E500, холостой | Mercedes C140, V8 5,0 л M119: [788806](https://freesound.org/people/erazor83/sounds/788806/) | erazor83 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Мотор MG124E500, обороты | Mercedes G500, V8: [711875](https://freesound.org/people/robin.kaf/sounds/711875/) (только некоммерческое использование, для магазинов приложений заменить) | robin.kaf | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Мотор TLC200 | Mercedes G500, V8: [711875](https://freesound.org/people/robin.kaf/sounds/711875/) (только некоммерческое использование, для магазинов приложений заменить) | robin.kaf | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Мотор XiU7u | Tesla Model S Plaid, разгон: [761685](https://freesound.org/people/justVova/sounds/761685/) | justVova | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Мотор BM90F | BMW M6, V8: [478597](https://freesound.org/people/Kinoton/sounds/478597/) | Kinoton | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Мотор BM90F, сброс газа | BMW M5, V8, прогазовки: [755507](https://freesound.org/people/Omidzamani/sounds/755507/) (только некоммерческое использование, для магазинов приложений заменить) | Omidzamani | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Мотор P91 | Porsche 911, оппозитная шестёрка: [772802](https://freesound.org/people/jerry.berumen/sounds/772802/) | jerry.berumen | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Мотор F812S | Ferrari F456, V12: [18771](https://freesound.org/people/djbono/sounds/18771/) (нельзя использовать в рекламе) | djbono | [Sampling+ 1.0](https://creativecommons.org/licenses/sampling+/1.0/) |
+| Мотор BM60EM | Audi R8, V10: [457733](https://freesound.org/people/Jonas_Jocys/sounds/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Мотор BM60EM, верхние обороты | Lamborghini Huracán, V10: [564375](https://freesound.org/people/JaimeLopes/sounds/564375/) | JaimeLopes | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Отстрелы в выпуске | Audi R8, холостой ход и отстрелы: [457733](https://freesound.org/people/Jonas_Jocys/sounds/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Сигнал | Сигнал 1: [349922](https://freesound.org/people/DeVern/sounds/349922/) | DeVern | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Сигнал | Сигнал 2: [435497](https://freesound.org/people/etcd_09/sounds/435497/) | etcd_09 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
@@ -33,7 +41,7 @@
 
 Свист турбины, вой компрессора, сброс клапана и свист ветра считаются в браузере.
 
-Машины HNX, MGA45, FGT500, LDP, BMX5M, BM34E525, BM36E325 и MG124E500, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
+Машины HNX, MGA45, FGT500, LDP, BMX5M, BM34E525, BM36E325, MG124E500, TLC200, XiU7u, BM90F, P91, F812S и BM60EM, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
 
 3D-графика: [three.js](https://threejs.org), лицензия MIT.
 

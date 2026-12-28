@@ -4,8 +4,11 @@
   const { clamp } = Shashki;
   const PAD = 0.1;                       // запас по краям каждой петли: MP3 сдвигает начало
   const HORNS = [['horn1s', 'horn1'], ['horn2', 'horn2'], ['horn3s', 'horn3'], ['horn4', 'horn4']];
-  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500, bmx: 7000, e34: 6500, e36: 6500, mgw: 6000 };
-  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8, bmx: 0.86, e34: 0.8, e36: 0.84, mgw: 0.82 };   // записи разной громкости, здесь они выровнены
+  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500, bmx: 7000, e34: 6500, e36: 6500, mgw: 6000, tlc: 5600, xiu: 27200, m90: 7000, p91: 7500, f8s: 8900, m60: 8250 };
+  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8, bmx: 0.86, e34: 0.8, e36: 0.84, mgw: 0.82, tlc: 0.74, xiu: 0.62, m90: 0.86, p91: 0.84, f8s: 0.84, m60: 0.86 };   // записи разной громкости, здесь они выровнены
+  const SPOOL = { mga: 1, bmx: 0.6, m90: 0.6, p91: 0.75 };                    // свист турбин
+  const POPS = { mga: [1, 0.45], bmx: [2, 0.4], m90: [2, 0.4], m60: [1, 0.35], f8s: [2, 0.45], p91: [1, 0.35] };   // хлопки при переключении вверх
+  const SOFT = { ldp: 0.6, tlc: 0.7 };                                        // верх почти не раскрывается: мотор звучит глуше
   const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -58,7 +61,7 @@
       const c = this.ctx, s = c.createBufferSource(), g = c.createGain();
       s.buffer = buf; s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + len; g.gain.value = 0;
       s.connect(g).connect(to); s.start(c.currentTime, PAD + Math.random() * len);
-      return { gain: g.gain, rate: s.playbackRate };
+      return { gain: g.gain, rate: s.playbackRate, stop: () => { s.stop(); g.disconnect(); } };
     }
     hiss(type, f, q) {
       const c = this.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain();
@@ -77,6 +80,8 @@
 
     setCar(car) {
       this.car = car;
+      // Петли прежней машины выключаются совсем, чтобы не тратить процессор
+      for (const [k, e] of Object.entries(this.engines || {})) if (k !== car) { delete this.engines[k]; e.ready.then(() => { for (const l of e.loops) l.stop(); }).catch(() => {}); }
       if (this.ctx) this.loadEngine(car).catch(e => console.error('sound', e));
     }
     // gust от 0 до 1: порыв ветра, тот же, что качает камеру
@@ -103,19 +108,18 @@
       tex('scrape', p.scrape > 0.4 && v > 3 ? 0.75 : 0, 0.03);
     }
     motor(p, on, set) {
-      const e = this.engines[this.car], rpm = Math.max(500, p.rpm), k = rpm / REDLINE[this.car];
-      for (const [car, other] of Object.entries(this.engines)) if (car !== this.car) for (const l of other.loops) set(l.gain, 0, 0.03);
+      const e = this.engines[this.car], rpm = Math.max(this.car === 'xiu' ? 1 : 500, p.rpm), k = rpm / REDLINE[this.car];
       const load = p.limit > 0 ? 0 : clamp(p.load, 0, 1), cam = e.cam.length ? p.vtec : 0, gas = p.wrecked ? 0 : p.input.gas;
       const pull = Math.sin(load * Math.PI / 2), rest = Math.cos(load * Math.PI / 2);
       this.mix(e.on, rpm, pull * (1 - 0.45 * cam), set);
       this.mix(e.off, rpm, rest * 0.55, set);
       this.mix(e.cam, rpm, pull * cam * 0.95, set);
-      const soft = this.car === 'ldp' ? 0.6 : 1;   // мотор АвтоВАЗа звучит глуше: верх почти не раскрывается
+      const soft = SOFT[this.car] || 1, volt = this.car === 'xiu';
       set(this.tone.frequency, 1500 + soft * 5200 * k * (0.35 + 0.65 * load) + 9000 * cam * load, 0.03);
       set(this.bite.gain, soft < 1 ? -2 : 1 + 3 * k * load + 4 * cam * load, 0.03);
-      set(this.engine.gain, on * (p.wrecked ? 0 : LOUD[this.car] * (0.6 + 0.4 * k + 0.5 * cam * load)), p.wrecked ? 0.25 : 0.025);
+      set(this.engine.gain, on * (p.wrecked ? 0 : LOUD[this.car] * (volt ? clamp(k * 6, 0, 1) * (0.55 + 0.45 * load) : 0.6 + 0.4 * k + 0.5 * cam * load)), p.wrecked ? 0.25 : 0.025);
 
-      const boost = this.car === 'mga' ? clamp(p.boost, 0, 1) : this.car === 'bmx' ? clamp(p.boost, 0, 1) * 0.6 : 0, blow = this.car === 'fgt' ? 1 : 0;
+      const boost = clamp(p.boost, 0, 1) * (SPOOL[this.car] || 0), blow = this.car === 'fgt' ? 1 : 0;
       set(this.spool.g.gain, on * boost * k * 0.35, 0.08); set(this.spool.b.frequency, 3200 + 5200 * boost * k, 0.1);
       this.whine.forEach((w, i) => {
         const f = rpm / 60 * (i ? 23 : 11.5);
@@ -128,7 +132,13 @@
         set(w.o.frequency, f, 0.03); set(w.f.frequency, f, 0.03);
         set(w.g.gain, p.wrecked || p.gear < 1 || p.gear > 2 ? 0 : on * k * (0.4 + 0.6 * load) * 0.022, 0.08);
       }
-      if (on && this.gasWas && !gas) this.lift(rpm, k, boost);
+      // Электромотор: к записи добавлены два чистых тона, они растут вместе со скоростью
+      if (volt) this.whine.forEach((w, i) => {
+        const f = 60 + rpm / 10 * (i ? 1 : 0.5);
+        set(w.o.frequency, f, 0.03); set(w.f.frequency, f, 0.03);
+        set(w.g.gain, p.wrecked ? 0 : on * clamp(k * 8, 0, 1) * (0.2 + 0.8 * load) * (i ? 0.05 : 0.03) * (1 - 0.4 * k), 0.05);
+      });
+      if (on && this.gasWas && !gas && !volt) this.lift(rpm, k, boost);
       this.gasWas = gas;
     }
     // Плавный переход между соседними по оборотам петлями
@@ -157,8 +167,7 @@
     // Рычаг: щелчок выхода из передачи и щелчок входа
     shift(up) {
       this.play('knock', { vol: 0.35, rate: 1.5, far: 0.3 }); this.play('knock', { vol: 0.5, rate: up ? 1.15 : 1, delay: 0.09, far: 0.35 });
-      if (this.car === 'mga' && up) this.pops(1, 0.45);
-      if (this.car === 'bmx' && up) this.pops(2, 0.4);
+      if (up && POPS[this.car]) this.pops(...POPS[this.car]);
     }
     grind() { for (let i = 0; i < 7; i++) this.play('knock', { vol: 0.45, rate: 1.9 + Math.random() * 0.4, delay: i * 0.035 }); }
     cam() { this.play('knock', { vol: 0.25, rate: 0.8, far: 0.5 }); }

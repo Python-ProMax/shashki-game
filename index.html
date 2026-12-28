@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Шашки на трассе</title>
-<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из восьми машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
+<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из четырнадцати машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -52,6 +52,12 @@
     <label><input type="radio" name="car" value="e34" id="c-e34"><span>BM34E525</span></label>
     <label><input type="radio" name="car" value="e36" id="c-e36"><span>BM36E325</span></label>
     <label><input type="radio" name="car" value="mgw" id="c-mgw"><span>MG124E500</span></label>
+    <label><input type="radio" name="car" value="tlc" id="c-tlc"><span>TLC200</span></label>
+    <label><input type="radio" name="car" value="xiu" id="c-xiu"><span>XiU7u</span></label>
+    <label><input type="radio" name="car" value="m90" id="c-m90"><span>BM90F</span></label>
+    <label><input type="radio" name="car" value="p91" id="c-p91"><span>P91</span></label>
+    <label><input type="radio" name="car" value="f8s" id="c-f8s"><span>F812S</span></label>
+    <label><input type="radio" name="car" value="m60" id="c-m60"><span>BM60EM</span></label>
   </div></fieldset>
   <div class="model"><svg id="badge" viewBox="0 0 100 80" aria-hidden="true"><path class="frame"/><path class="line"/><path class="mark"/><path class="shade"/></svg><h2 id="carName"></h2></div>
   <p id="about"></p>
@@ -95,6 +101,14 @@
   <li><b>Моторы BM34E525 и BM36E325</b> BMW M3, рядная шестёрка: <a href="https://freesound.org/people/ikbenraar/sounds/415276/" target="_blank" rel="noopener">415276</a>, ikbenraar, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Мотор MG124E500, холостой</b> Mercedes C140, V8 5,0 л M119: <a href="https://freesound.org/people/erazor83/sounds/788806/" target="_blank" rel="noopener">788806</a>, erazor83, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Мотор MG124E500, обороты</b> Mercedes G500, V8: <a href="https://freesound.org/people/robin.kaf/sounds/711875/" target="_blank" rel="noopener">711875</a>, robin.kaf, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
+  <li><b>Мотор TLC200</b> Mercedes G500, V8: <a href="https://freesound.org/people/robin.kaf/sounds/711875/" target="_blank" rel="noopener">711875</a>, robin.kaf, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
+  <li><b>Мотор XiU7u</b> Tesla Model S Plaid, разгон: <a href="https://freesound.org/people/justVova/sounds/761685/" target="_blank" rel="noopener">761685</a>, justVova, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Мотор BM90F</b> BMW M6, V8: <a href="https://freesound.org/people/Kinoton/sounds/478597/" target="_blank" rel="noopener">478597</a>, Kinoton, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Мотор BM90F, сброс газа</b> BMW M5, V8, прогазовки: <a href="https://freesound.org/people/Omidzamani/sounds/755507/" target="_blank" rel="noopener">755507</a>, Omidzamani, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
+  <li><b>Мотор P91</b> Porsche 911, оппозитная шестёрка: <a href="https://freesound.org/people/jerry.berumen/sounds/772802/" target="_blank" rel="noopener">772802</a>, jerry.berumen, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Мотор F812S</b> Ferrari F456, V12: <a href="https://freesound.org/people/djbono/sounds/18771/" target="_blank" rel="noopener">18771</a>, djbono, <a href="https://creativecommons.org/licenses/sampling+/1.0/" target="_blank" rel="noopener">Sampling+ 1.0</a></li>
+  <li><b>Мотор BM60EM</b> Audi R8, V10: <a href="https://freesound.org/people/Jonas_Jocys/sounds/457733/" target="_blank" rel="noopener">457733</a>, Jonas_Jocys, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Мотор BM60EM, верхние обороты</b> Lamborghini Huracán, V10: <a href="https://freesound.org/people/JaimeLopes/sounds/564375/" target="_blank" rel="noopener">564375</a>, JaimeLopes, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Отстрелы в выпуске</b> Audi R8, холостой ход и отстрелы: <a href="https://freesound.org/people/Jonas_Jocys/sounds/457733/" target="_blank" rel="noopener">457733</a>, Jonas_Jocys, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Сигнал</b> Сигнал 1: <a href="https://freesound.org/people/DeVern/sounds/349922/" target="_blank" rel="noopener">349922</a>, DeVern, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Сигнал</b> Сигнал 2: <a href="https://freesound.org/people/etcd_09/sounds/435497/" target="_blank" rel="noopener">435497</a>, etcd_09, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>

@@ -1,4 +1,4 @@
-// Приборы: стрелочный тахометр с электронным спидометром внутри и рычаг механики. Рисуются в SVG, стрелки двигает update(), рычаг можно вести пальцем.
+// Приборы: стрелочный тахометр с электронным спидометром внутри и рычаг механики. У электромобиля вместо тахометра шкала заряда. Рисуются в SVG, стрелки двигает update(), рычаг можно вести пальцем.
 (function () {
   const NS = 'http://www.w3.org/2000/svg', { clamp } = Shashki;
   const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
@@ -26,6 +26,8 @@
 
     // Шкала своя у каждой машины: разметка, красная зона, порог V-CAM. Скорость — цифрами на экране внутри.
     set(p) {
+      if (p.car.range) return this.setCharge(p);
+      this.dial.setAttribute('aria-label', 'Тахометр и скорость');
       const info = ShashkiCars[p.type], car = p.car, red = car.redline - 200, max = this.max = info.dial * 1000, s = this.dial;
       const ang = this.ang = v => FROM + SWEEP * v / max;
       this.seen = {}; this.drag = null; this.box = car.box;
@@ -46,6 +48,32 @@
       this.lever = manual && p.stick === 'gate';
       g.style.display = manual ? '' : 'none'; g.classList.toggle('live', this.lever); g.classList.remove('grab');
       if (manual) this.plate(car.tops.length, p);
+    }
+
+    // Электромобиль: оборотов нет. По кругу шкала заряда из сорока делений, снизу отдача моторов, в середине скорость и сколько осталось проехать
+    setCharge(p) {
+      const s = this.dial, bars = 40, step = SWEEP / bars;
+      s.setAttribute('aria-label', 'Заряд батареи и скорость');
+      this.seen = {}; this.drag = null; this.box = p.car.box; this.lever = false; this.bars = [];
+      s.replaceChildren(el('circle', { cx: 120, cy: 120, r: 118, class: 'bezel' }), el('circle', { cx: 120, cy: 120, r: 111, class: 'face' }));
+      for (let i = 0; i < bars; i++) { const a = FROM + step * i; this.bars.push(el('path', { d: arc(a + 0.9, a + step - 0.9, 98), class: 'cell' })); }
+      this.power = el('path', { d: arc(FROM, -FROM, 82), class: 'watt', pathLength: 100, 'stroke-dasharray': '0 200' });
+      this.left = el('text', { x: 120, y: 76, class: 'charge' }, '100%'); this.range = el('text', { x: 120, y: 208, class: 'range' }, '');
+      this.speed = el('text', { x: 172, y: 140, class: 'kmh big' }, '0');
+      s.append(...this.bars, el('path', { d: arc(FROM, -FROM, 82), class: 'watt bed' }), this.power, this.left,
+        el('rect', { x: 62, y: 92, width: 116, height: 64, rx: 8, class: 'lcd' }), el('text', { x: 172, y: 140, class: 'kmh big ghost' }, '888'), this.speed,
+        el('text', { x: 120, y: 178, class: 'unit' }, 'км/ч'), el('path', { d: 'M124 186L113 200H119L116 211L128 196H121Z', class: 'bolt-sign', transform: 'translate(-52 -2)' }), this.range);
+      this.gate.style.display = 'none'; this.gate.classList.remove('live', 'grab'); this.dial.classList.remove('beep');
+    }
+    updateCharge(p, kmh, put) {
+      put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; });
+      put('c', Math.ceil(p.charge * 100), v => {
+        this.left.textContent = v + '%';
+        this.dial.dataset.low = v <= 10 ? '2' : v <= 25 ? '1' : '';
+        this.bars.forEach((b, i) => b.classList.toggle('on', i < Math.ceil(v / 100 * this.bars.length)));
+      });
+      put('r', Math.ceil(p.charge * p.car.range / 100), v => { this.range.textContent = (v / 10).toFixed(1).replace('.', ',') + ' км'; });
+      put('w', Math.round(p.load * 100), v => this.power.setAttribute('stroke-dasharray', `${v} 200`));
     }
 
     // Кулиса: накладка с прорезями, чехол, шток и ручка
@@ -117,6 +145,7 @@
 
     update(p, kmh) {
       const put = (k, v, f) => { if (this.seen[k] !== v) { this.seen[k] = v; f(v); } };
+      if (p.car.range) return this.updateCharge(p, kmh, put);
       this.needle.setAttribute('transform', `rotate(${this.ang(clamp(p.rpm, 0, this.max)).toFixed(2)} 120 120)`);
       put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; });
       const label = this.box === 'auto' ? 'D' : this.box === 'robot' ? 'D' + p.gear : p.gear || 'N';

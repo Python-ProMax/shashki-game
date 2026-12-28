@@ -19,11 +19,11 @@
     snow: 'Гололёд. Корму водит, тормозной путь больше чем вдвое длиннее. Рулите заранее.'
   };
 
-  const ENDS = { spin: 'Машину развернуло', idle: 'Стоял 10 секунд' };
+  const ENDS = { spin: 'Машину развернуло', idle: 'Стоял 10 секунд', empty: 'Батарея села' };
   const LEVEL_NOTES = {
     easy: 'Коробка переключается сама. Машин на дороге меньше, удары слабее.',
     medium: 'Коробка переключается сама. Обычный поток, очки ×1,5.',
-    hard: { manual: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', robot: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', auto: 'Автомат переключается сам. Поток плотный, очки ×2.' },
+    hard: { manual: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', robot: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', auto: 'Автомат переключается сам. Поток плотный, очки ×2.', electric: 'Передач нет, только газ. Поток плотный, очки ×2.' },
     hardcore: 'Одно касание машины, и заезд окончен. Рычаг водите сами по прорезям, как в настоящей механике. Очки ×3.'
   };
 
@@ -45,7 +45,7 @@
     view.clearCars();
     view.setGfx(pick.gfx); view.setScene(world.road, pick.weather, pick.time);
     me = world.addPlayer(1, pick.car);
-    if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = 3; me.free = true; }
+    if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = Math.min(3, me.car.tops.length); me.free = true; }
     view.setHero(pick.car); sound.setCar(pick.car); dash.set(me);
     root.dataset.stick = me.stick; root.dataset.once = world.level.once ? '1' : '';
     view.cam.x = me.x; view.calmCamera(); acc = 0;
@@ -85,7 +85,7 @@
     $('levelNote').textContent = (level[box] || level) + (box === 'manual' ? '' : ' Хардкор доступен только на механике.');
     const badge = c => $('badge').querySelector('.' + c);
     for (const [c, d] of [['frame', car.frame], ['line', car.line], ['mark', car.sign], ['shade', car.shade]]) badge(c).setAttribute('d', d || '');
-    badge('mark').style.cssText = car.line ? 'stroke:#fff;stroke-width:1.3' : '';
+    badge('mark').style.cssText = car.line ? 'stroke:#fff;stroke-width:1.3' : car.ink ? `fill:${car.ink}` : '';
     badge('frame').style.cssText = car.field ? `fill:${car.field};stroke-width:${car.rim}` : '';
     $('carName').textContent = car.name; $('about').textContent = car.about; $('extra').textContent = car.extra;
     $('handling').style.width = car.score * 10 + '%'; $('handlingWord').textContent = car.handling;
@@ -184,7 +184,8 @@
       if (state === 'menu') continue;
       if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.side); if (e.close && e.kind !== 'oncoming' && Math.random() < 0.4) sound.honk(e.side * -0.5, 0.55, 0.25); }
       else if (e.type === 'hit') { buzz(clamp(0.35 + (e.power || 4) * 0.05, 0, 1)); sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
-      else if (e.type === 'wreck') { buzz(1); if (e.why === 'hit') view.cam.shake = 1.5; overT = e.why === 'idle' ? 1.2 : 0; }
+      else if (e.type === 'wreck') { buzz(1); if (e.why === 'hit') view.cam.shake = 1.5; overT = e.why === 'idle' || e.why === 'empty' ? 1.2 : 0; }
+      else if (e.type === 'charge') pop(e.left ? `Заряд ${e.left * 100}%` : 'Батарея села', 0, 'oncoming');
       else if (e.type === 'launch') view.cam.kick = e.k;
       else if (e.type === 'honk') { const c = world.cars.find(q => q.id === e.id); sound.honk(c ? clamp((c.x - me.x) / 6, -0.8, 0.8) : 0, clamp(1.15 - e.d / 170, 0.3, 1), 0, true); }
       else if (e.type === 'shift') { sound.shift(e.up); buzz(0.4); }
@@ -202,7 +203,7 @@
     put('combo', me.combo > 1 ? '×' + me.combo : '');
     $('comboBar').style.transform = `scaleX(${me.combo ? clamp(me.comboT / 4.5, 0, 1) : 0})`;
     $('health').style.transform = `scaleX(${me.health / 100})`; $('health').dataset.low = me.health < 35 ? '1' : '';
-    const left = Math.ceil(IDLE - me.still), wait = me.still > 1.5 && !me.wrecked && state === 'play';
+    const left = Math.ceil(IDLE - me.still), wait = me.still > 1.5 && me.charge && !me.wrecked && state === 'play';
     $('still').hidden = !wait; if (wait) { if (left < 8) $('hint').hidden = true; put('stillN', String(left)); $('still').dataset.hot = left < 4 ? '1' : ''; }
     $('wrong').hidden = !(me.wrongWay && state === 'play' && !me.wrecked);
   }

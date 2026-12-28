@@ -25,7 +25,13 @@
     bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], glow: [0.7, 0.98], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } },
     e34: { r: 0.324, wheels: [1.515, -1.246], radii: [0.324, 0.324], track: [0.735, 0.7475], glow: [0.6, 0.76], front: { y: 0.79, h: 0.05 }, back: { y: 0.93, h: 0.07 }, name: { y: 0.92, h: 0.045, x: -0.5 } },
     e36: { r: 0.3135, wheels: [1.4565, -1.2435], radii: [0.3135, 0.3135], track: [0.704, 0.7105], glow: [0.6, 0.76], front: { y: 0.745, h: 0.05 }, back: { y: 0.94, h: 0.07 }, name: { y: 0.94, h: 0.045, x: -0.45 } },
-    mgw: { r: 0.327, wheels: [1.535, -1.265], radii: [0.327, 0.327], track: [0.769, 0.7645], glow: [0.62, 0.72], front: { y: 0.68, h: 0.1 }, back: { y: 0.9, h: 0.075 }, name: { y: 0.88, h: 0.045, x: -0.5 } }
+    mgw: { r: 0.327, wheels: [1.535, -1.265], radii: [0.327, 0.327], track: [0.769, 0.7645], glow: [0.62, 0.72], front: { y: 0.68, h: 0.1 }, back: { y: 0.9, h: 0.075 }, name: { y: 0.88, h: 0.045, x: -0.5 } },
+    tlc: { r: 0.401, wheels: [1.565, -1.285], radii: [0.401, 0.401], track: [0.82, 0.8175], glow: [0.76, 1.08], front: { y: 0.965, h: 0.1 }, back: { y: 1.24, h: 0.09 }, name: { y: 0.87, h: 0.055, x: -0.52 } },
+    xiu: { r: 0.3595, wheels: [1.56, -1.44], radii: [0.3595, 0.358], track: [0.836, 0.8245], glow: [0.72, 0.9], front: { y: 0.52, h: 0.075 }, back: { y: 0.69, h: 0.01 }, name: { y: 0.8, h: 0.045, x: -0.5 } },
+    m90: { r: 0.35, wheels: [1.6035, -1.3785], radii: [0.35, 0.354], track: [0.8125, 0.797], glow: [0.68, 0.92], front: { y: 0.835, h: 0.075 }, back: { y: 0.985, h: 0.085 }, name: { y: 0.77, h: 0.045, x: -0.5 } },
+    p91: { r: 0.343, wheels: [1.2595, -1.1905], radii: [0.343, 0.364], track: [0.7915, 0.8], glow: [0.62, 0.72], front: { y: 0.615, h: 0.075 }, back: { y: 0.8, h: 0.05 }, name: { y: 0.672, h: 0.045 } },
+    f8s: { r: 0.35, wheels: [1.345, -1.375], radii: [0.35, 0.364], track: [0.836, 0.8225], glow: [0.63, 0.718], front: { y: 0.535, h: 0.07 }, back: { y: 0.87, h: 0.055 }, name: { y: 0.55, h: 0.05 } },
+    m60: { r: 0.343, wheels: [1.5955, -1.2935], radii: [0.343, 0.341], track: [0.79, 0.783], glow: [0.64, 0.88], front: { y: 0.785, h: 0.07 }, back: { y: 0.96, h: 0.08 }, name: { y: 0.77, h: 0.045, x: -0.47 } }
   };
   const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};
@@ -56,12 +62,12 @@
     c.scale(4, 4); c.lineWidth = info.rim || 6; c.lineJoin = 'round';
     const frame = new Path2D(info.frame); c.fillStyle = info.field || '#14171a'; c.fill(frame); c.strokeStyle = g; c.stroke(frame);
     if (info.line) { c.lineWidth = 1.7; c.strokeStyle = '#eef2f6'; c.stroke(new Path2D(info.line)); }
-    c.fillStyle = info.line ? '#fff' : g; c.fill(new Path2D(info.sign));
+    c.fillStyle = info.ink || (info.line ? '#fff' : g); c.fill(new Path2D(info.sign));
     if (info.line) { c.lineWidth = 1.3; c.strokeStyle = '#fff'; c.stroke(new Path2D(info.sign)); }
     if (info.shade) { c.fillStyle = 'rgba(74,84,94,.75)'; c.fill(new Path2D(info.shade)); }
   });
-  const nameTexture = text => canvas(512, 96, (c, w, h) => {
-    c.fillStyle = '#e9edf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 88px "Sofia Sans Condensed", "Arial Narrow", sans-serif';
+  const nameTexture = (text, light) => canvas(512, 96, (c, w, h) => {
+    c.fillStyle = light ? '#22272c' : '#e9edf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 88px "Sofia Sans Condensed", "Arial Narrow", sans-serif';
     c.fillText(text.split('').join('\u2009'), w / 2, h / 2 + 4, w - 10);
   });
 
@@ -326,7 +332,7 @@
         m.rotation.order = 'YXZ'; m.position.set(x, q.y, -s * (out + 0.012)); m.rotation.set(-tilt, back ? 0 : Math.PI, 0); body.add(m);
       };
       const badge = badgeTexture(info);
-      plate(badge, S.front.h * 1.25, S.front, false); plate(badge, S.back.h * 1.25, S.back, true); plate(nameTexture(info.name), S.name.h * 5.33, S.name, true);
+      plate(badge, S.front.h * 1.25, S.front, false); plate(badge, S.back.h * 1.25, S.back, true); plate(nameTexture(info.name, info.light), S.name.h * 5.33, S.name, true);
       group.add(body);
       const M = this.mats(), wheels = []; let lamps;
       if (car === 'hnx') {
@@ -403,8 +409,8 @@
 
       // Игрок
       const H = this.hero;
-      this.pitch = mix(this.pitch || 0, clamp(this.cam.aim * 0.036, -0.05, 0.05), Math.min(1, dt * 4));
-      this.roll = mix(this.roll || 0, clamp(p.latG * 0.0042, -0.055, 0.055), Math.min(1, dt * 6));
+      this.pitch = mix(this.pitch || 0, clamp(this.cam.aim * 0.036, -0.05, 0.05) * Math.max(1, (p.car.lean || 1) * 0.6), Math.min(1, dt * 4));
+      this.roll = mix(this.roll || 0, clamp(p.latG * 0.0042, -0.055, 0.055) * (p.car.lean || 1), Math.min(1, dt * 6));
       if (opt.menu || this.cam.mode !== 2) this.addUnder(px, 0, -yaw, this.heroT);
       H.position.set(px, 0, 0); H.rotation.y = -yaw;
       if (snow) {

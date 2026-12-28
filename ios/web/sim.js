@@ -21,6 +21,12 @@
     e34: { w: 1.751, l: 4.72, h: 1.412 },
     e36: { w: 1.698, l: 4.433, h: 1.393 },
     mgw: { w: 1.796, l: 4.75, h: 1.41 },
+    tlc: { w: 1.96, l: 4.95, h: 1.95 },
+    xiu: { w: 1.97, l: 5.115, h: 1.465 },
+    m90: { w: 1.903, l: 4.983, h: 1.469 },
+    p91: { w: 1.9, l: 4.551, h: 1.3 },
+    f8s: { w: 1.96, l: 4.657, h: 1.276 },
+    m60: { w: 1.846, l: 4.855, h: 1.469 },
     sedan: { w: 1.82, l: 4.6, h: 1.45 },
     hatch: { w: 1.78, l: 4.0, h: 1.5 },
     suv: { w: 1.94, l: 4.75, h: 1.76 },
@@ -67,6 +73,7 @@
 
   // Машины игрока. pull — тяга при полном моменте (на метр в секунду скорости передачи), tops — скорость на отсечке
   // в каждой передаче (м/с), base — колёсная база (м), nose — доля веса на передних колёсах, curve — доля момента по оборотам, hold — множитель управляемости, bite — тяга колёс.
+  // Необязательные: stops — сила тормозов, sharp — как быстро машина слушается руля, lean — крен кузова, range — запас хода электромобиля (м).
   const GARAGE = {
     hnx: {
       name: 'HNX', base: 2.53, nose: 0.42, box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2, drive: 'rear', power: 280, slide: 0.17,
@@ -100,6 +107,30 @@
     mgw: {
       name: 'MG124E500', base: 2.8, nose: 0.55, box: 'auto', pull: 134, redline: 6000, idle: 650, drag: 316, hold: 0.78, bite: 1.02, shift: 0.3, drive: 'rear', power: 326, slide: 0.26,
       tops: [19, 32.5, 50.5, 73], curve: [[0, 0.62], [1000, 0.8], [2500, 0.95], [3900, 1], [5700, 0.88], [6000, 0.8]]
+    },
+    tlc: {
+      name: 'TLC200', base: 2.85, nose: 0.53, box: 'auto', pull: 88, redline: 5600, idle: 650, drag: 262, hold: 0.5, bite: 1, shift: 0.34, drive: 'all', power: 288, slide: 0.05,
+      tops: [16.3, 28.1, 41, 57.4, 80], curve: [[0, 0.6], [1000, 0.78], [2200, 0.93], [3400, 1], [5400, 0.86], [5600, 0.8]], stops: 0.62, sharp: 0.6, lean: 3.2
+    },
+    xiu: {
+      name: 'XiU7u', base: 3, nose: 0.49, box: 'electric', pull: 1720, redline: 27200, idle: 0, drag: 560, hold: 1, bite: 1.41, shift: 0.01, drive: 'all', power: 1550, slide: 0.03,
+      tops: [97.5], curve: [[0, 1], [7500, 1], [9500, 0.76], [13000, 0.55], [20000, 0.4], [27200, 0.32]], stops: 1.1, sharp: 1.15, lean: 0.5, range: 10000
+    },
+    m90: {
+      name: 'BM90F', base: 2.982, nose: 0.55, box: 'auto', pull: 262, redline: 7000, idle: 700, drag: 342, hold: 0.9, bite: 1.27, shift: 0.08, drive: 'all', power: 630, slide: 0.05,
+      tops: [15.5, 24.5, 34, 44, 55, 67, 80, 93], curve: [[0, 0.42], [1000, 0.62], [1800, 1], [5860, 1], [7000, 0.84]], lag: 0.2, lean: 0.8
+    },
+    p91: {
+      name: 'P91', base: 2.45, nose: 0.39, box: 'robot', pull: 262, redline: 7500, idle: 800, drag: 370, hold: 1, bite: 1.44, shift: 0.05, drive: 'rear', power: 720, slide: 0.08,
+      tops: [17, 27, 38, 50, 62, 75, 88, 101], curve: [[0, 0.42], [1200, 0.6], [2300, 1], [6000, 1], [7500, 0.86]], lag: 0.18, stops: 1.12, sharp: 1.15, lean: 0.6
+    },
+    f8s: {
+      name: 'F812S', base: 2.72, nose: 0.47, box: 'robot', pull: 262, redline: 8900, idle: 850, drag: 392, hold: 0.97, bite: 1.26, shift: 0.06, drive: 'rear', power: 800, slide: 0.14,
+      tops: [20.1, 29.3, 38.8, 49, 60.5, 74.7, 96], curve: [[0, 0.5], [1000, 0.62], [3500, 0.84], [5500, 0.94], [7000, 1], [8900, 0.94]], stops: 1.08, sharp: 1.08, lean: 0.6
+    },
+    m60: {
+      name: 'BM60EM', base: 2.889, nose: 0.52, box: 'robot', pull: 167, redline: 8250, idle: 800, drag: 344, hold: 0.88, bite: 1.05, shift: 0.12, drive: 'rear', power: 510, slide: 0.2,
+      tops: [20.4, 30.7, 45, 58.5, 70.2, 81.4, 98], curve: [[0, 0.45], [1000, 0.58], [3000, 0.82], [5000, 0.95], [6100, 1], [8250, 0.92]]
     }
   };
 
@@ -115,7 +146,7 @@
   };
   // Хардкор — только для механики; автомат всегда переключается сам.
   const levelFits = (car, level) => level !== 'hardcore' || GARAGE[car].box === 'manual';
-  const stickFor = (car, level) => GARAGE[car].box === 'auto' ? 'auto' : LEVELS[level].stick;
+  const stickFor = (car, level) => (GARAGE[car].box === 'auto' || GARAGE[car].range) ? 'auto' : LEVELS[level].stick;
   function along(curve, x) {
     for (let i = 1; i < curve.length; i++) if (x < curve[i][0]) {
       const [x0, y0] = curve[i - 1], [x1, y1] = curve[i];
@@ -173,7 +204,7 @@
       const p = {
         id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0, turn: 0, latG: 0,
         input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
-        gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, under: 0, held: 0, still: 0, loose: 0, fish: 0, why: '',
+        gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, under: 0, held: 0, still: 0, charge: 1, loose: 0, fish: 0, why: '',
         score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
       };
       p.px = p.x; p.ps = p.s; p.pyaw = 0;
@@ -408,11 +439,11 @@
       const linked = p.gear > 0 && p.shiftT < C.shift * 0.6 && !p.held;
       let aim, quick;
       if (linked) {
-        aim = Math.max(C.idle, this.rpmIn(p, p.gear), gas ? C.idle + 1800 : 0); quick = 0.035;
-        aim += (red - aim) * p.launch * 0.5;                                    // сцепление ещё схватывает
+        aim = Math.max(C.idle, this.rpmIn(p, p.gear), gas && !C.range ? C.idle + 1800 : 0); quick = 0.035;
+        if (!C.range) aim += (red - aim) * p.launch * 0.5;                                    // сцепление ещё схватывает
         aim = Math.max(aim, Math.min(red * 0.97, this.rpmIn(p, p.gear) + p.wheel / C.tops[p.gear - 1] * red));   // колёса крутятся быстрее дороги
       }
-      else if (p.held) { aim = Math.max(C.idle, Math.min(REV, red * 0.8)); quick = p.rpm < aim ? 0.38 : 0.12; }
+      else if (p.held) { aim = C.range ? 0 : Math.max(C.idle, Math.min(REV, red * 0.8)); quick = p.rpm < aim ? 0.38 : 0.12; }
       else if (p.gear) { aim = Math.max(C.idle, this.rpmIn(p, p.gear)); quick = 0.06; }
       else { aim = gas ? red * 1.03 : C.idle; quick = gas ? 0.32 : 0.6; }
       p.rpm += (aim - p.rpm) * (1 - Math.exp(-dt / quick));
@@ -440,10 +471,10 @@
       const brake = p.wrecked ? 0.55 : I.brake, both = !p.wrecked && I.gas > 0.1 && brake > 0.1;
       // Две педали на месте: сцепление выжато, мотор крутится вхолостую. На ходу тормоз важнее газа.
       p.held = both && p.vs < 2 ? p.held + dt : 0;
-      if (p.held) p.hot = clamp((p.rpm - 2200) / 2600, 0, 1);
+      if (p.held) p.hot = p.car.range ? clamp(p.held / 0.8, 0, 1) : clamp((p.rpm - 2200) / 2600, 0, 1);   // у электромобиля вместо оборотов готовится сам мотор
       else if (p.hot) { if (I.gas && !p.wrecked) { p.launch = p.hot; if (p.car.drive !== 'all') p.wheel = p.hot * (p.car.power > 400 ? 9 : 2.5); this.emit('launch', { player: p.id, k: p.hot }); } p.hot = 0; }
       p.launch = I.gas && !brake ? Math.max(0, p.launch - dt / 1.5) : 0;
-      const gas = p.wrecked || both && !p.held ? 0 : I.gas;
+      const gas = p.wrecked || both && !p.held || !p.charge ? 0 : I.gas;
       // Руль поворачивается плавно: к упору медленнее, обратно быстрее.
       const aim = p.wrecked ? 0 : I.steer, rate = (aim * p.steer <= 0 && p.steer ? 6.5 : 3.6) * dt;
       p.steer += clamp(aim - p.steer, -rate, rate);
@@ -459,10 +490,11 @@
       const spin = clamp(p.wheel / 7, 0, 1) * (rear ? 1 : 0.1) * (0.35 + 0.65 * W.grip);
       p.burn = spin;
       let along = Math.min(engine, traction);
-      const stop = brake * (12.5 * W.grip);
+      const stop = brake * (12.5 * W.grip) * (p.car.stops || 1);
       // Воздух: на сухой дороге разгон кончается у предельной скорости машины, в дождь и снег раньше.
       const wall = p.car.drag / KMH * W.top / WEATHER.clear.top;
-      if (v > 0.3) along -= stop + 0.35 + p.car.pull * 1.12 * v * v / (wall * wall * wall);
+      if (v > 0.3) along -= stop + (p.charge ? 0.35 : 3.5) + p.car.pull * 1.12 * v * v / (wall * wall * wall);
+      else if (!gas) p.vs *= 1 - 4 * dt;   // почти остановилась: докатывается и встаёт
       const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), hold = this.corner(p, gas, brake, along / full, dt);
       p.spin = p.wheel > 0.8 ? 1 : 0;
       p.acc += (along - p.acc) * (1 - Math.exp(-dt / 0.09));
@@ -472,6 +504,12 @@
       if (p.vs < 0.2 && p.wrecked) { p.vx *= 1 - 4 * dt; p.yawRate *= 1 - 4 * dt; }
       p.x += p.vx * dt;
       p.s += p.vs * dt;
+      // Батарея: разряжается с каждым метром, пустая больше не тянет
+      if (p.car.range && !p.free && p.charge) {
+        const was = p.charge;
+        p.charge = Math.max(0, was - p.vs * dt / p.car.range);
+        for (const k of [0.2, 0.1, 0]) if (was > k && p.charge <= k) { this.emit('charge', { player: p.id, left: k }); break; }
+      }
 
       // Отбойники
       const half = Math.max(...shape(p.type, leanOf(p)).map(q => q[0]));
@@ -512,8 +550,8 @@
 
       // Водитель: рулём задают, под каким углом к дороге ехать, и он крутит колёса так, чтобы туда прийти.
       // Быстрее, чем держат шины, повернуть нельзя: предел — mu / скорость. Вывернуть колёса мешает и сам руль: rack.
-      const course = p.steer * Math.min(0.55, W.side / Math.max(Math.abs(u), 5)) * (1 + gas * (1 - W.grip) * 0.25);
-      const need = clamp((Math.abs(course) < Math.abs(p.yaw) ? 4.2 : 3.4) * (course - p.yaw), -0.92 * mu / U, 0.92 * mu / U);
+      const course = p.steer * Math.min(0.55, W.side * (0.5 + 0.5 * (car.sharp || 1)) / Math.max(Math.abs(u), 5)) * (1 + gas * (1 - W.grip) * 0.25);
+      const need = clamp((Math.abs(course) < Math.abs(p.yaw) ? 4.2 : 3.4) * (car.sharp || 1) * (course - p.yaw), -0.92 * mu / U, 0.92 * mu / U);
       const slip0 = (w + front * p.yawRate) / U, ask = clamp((need * U + 0.32 * U * (need - p.yawRate)) / (mu * 1.73 * 1.5) * W.peak * 1.35, -1, 1);
       const cap = W.peak * (car.drive === 'front' ? 0.75 + 0.95 * Math.abs(p.steer) : 1.1);
       const lock = 0.62 / (1 + Math.max(0, u) / 55), rack = (1.9 / (1 + Math.max(0, u) / 28)) * dt;
@@ -663,7 +701,8 @@
         p.topSpeed = Math.max(p.topSpeed, p.vs);
         // Стоять посреди трассы можно не дольше десяти секунд
         p.still = p.vs < 1 && !p.free ? p.still + dt : 0;
-        if (p.still >= IDLE) this.fail(p, 'idle');
+        if (!p.charge && p.still >= 1) this.fail(p, 'empty');
+        else if (p.still >= IDLE) this.fail(p, 'idle');
         if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }
       }
       this.feed();
