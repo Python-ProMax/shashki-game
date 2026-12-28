@@ -321,9 +321,14 @@
       const C = p.car, red = C.redline;
       p.shiftT = Math.max(0, p.shiftT - dt);
       if (p.stick === 'auto' && !p.shiftT && !p.wrecked) {
-        const now = this.rpmIn(p, p.gear);
-        if (p.gear < C.tops.length && now > (gas ? red * 0.97 : red * 0.62)) this.engage(p, p.gear + 1);
-        else if (p.gear > 1 && now < red * (gas ? 0.5 : 0.28) && this.rpmIn(p, p.gear - 1) < red * (gas ? 0.86 : 0.6)) this.engage(p, p.gear - 1);
+        const now = this.rpmIn(p, p.gear), brake = p.input.brake > 0.1;
+        // Кикдаун: под газом сразу включается самая низкая передача, на которой мотор ещё не у отсечки.
+        // На торможении передачи опускаются по одной, на свободном ходу обороты держатся низкими.
+        let low = p.gear;
+        if (gas) while (low > 1 && this.rpmIn(p, low - 1) < red * 0.8) low--;
+        else if (low > 1 && now < red * (brake ? 0.48 : 0.28) && this.rpmIn(p, low - 1) < red * (brake ? 0.8 : 0.6)) low--;
+        if (low < p.gear) this.engage(p, low);
+        else if (p.gear < C.tops.length && now > red * (gas ? 0.97 : brake ? 0.9 : 0.62)) this.engage(p, p.gear + 1);
       }
       const linked = p.gear > 0 && p.shiftT < C.shift * 0.6;
       let aim, quick;
