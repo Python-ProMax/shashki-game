@@ -26,6 +26,42 @@
     bus: { w: 2.5, l: 11.6, h: 3.2 }
   };
 
+  // Контур машины сверху для столкновений: восьмиугольник по модели, со скруглёнными углами и без зеркал.
+  // [доля полуширины, отступ от носа или кормы в метрах]; борта на 3 см внутрь, чтобы касание засчитывалось только явное.
+  const NOSE = [[0.6, 0], [0.9, 0.2], [1, 0.55]], TAIL = [[1, 0.55], [0.92, 0.14], [0.74, 0]], BOX = [[0.98, 0], [1, 0.1]];
+  const outlines = {};
+  function outline(type) {
+    if (outlines[type]) return outlines[type];
+    const T = TYPES[type], w = T.w / 2 - 0.03, l = T.l / 2, big = T.l > 8;
+    const right = (big ? BOX : NOSE).map(([k, d]) => [w * k, l - d]).concat((big ? BOX.slice().reverse() : TAIL).map(([k, d]) => [w * k, d - l]));
+    return outlines[type] = right.concat(right.map(([x, s]) => [-x, s]).reverse());
+  }
+  // Тот же контур, повёрнутый на угол a (вправо от направления дороги)
+  function shape(type, a) {
+    const c = Math.cos(a), n = Math.sin(a);
+    return outline(type).map(([x, s]) => [x * c + s * n, s * c - x * n]);
+  }
+  // На сколько надо сдвинуть A вбок и вдоль дороги, чтобы контуры разошлись; [0, 0] — не касаются.
+  function overlap(A, B, dx, ds) {
+    let ox = Infinity, os = Infinity;
+    for (const P of [A, B]) for (let i = 0; i < P.length; i++) {
+      const q = P[(i + 1) % P.length], nx = q[1] - P[i][1], ns = P[i][0] - q[0];
+      for (const f of [1, -1]) {
+        let a = Infinity, b = -Infinity;
+        for (const [x, s] of A) a = Math.min(a, ((x + dx) * nx + (s + ds) * ns) * f);
+        for (const [x, s] of B) b = Math.max(b, (x * nx + s * ns) * f);
+        const deep = b - a, kx = nx * f * (dx < 0 ? -1 : 1), ks = ns * f * (ds < 0 ? -1 : 1);
+        if (deep <= 0) return [0, 0];
+        if (kx > 1e-6) ox = Math.min(ox, deep / kx);
+        if (ks > 1e-6) os = Math.min(os, deep / ks);
+      }
+    }
+    return [ox, os];
+  }
+  // Углы, с которыми машины нарисованы: столкновения считаются по тому, что видно на экране.
+  const leanOf = p => p.yaw * (p.wrecked ? 1 : 1.15);
+  const turnOf = c => clamp((c.x - c.px) * 120 / Math.max(c.v, 4), -0.35, 0.35);
+
   // Машины игрока. pull — тяга при полном моменте (на метр в секунду скорости передачи), tops — скорость на отсечке
   // в каждой передаче (м/с), curve — доля момента по оборотам, hold — множитель управляемости, bite — тяга колёс.
   const GARAGE = {
@@ -148,7 +184,7 @@
       const v0 = (base + (this.rand() - 0.5) * 18) * (heavy ? 0.9 : 1) * this.wx.flow / KMH;
       const x = (dir > 0 ? this.road.own : this.road.oncoming)[lane];
       const c = {
-        id: this.nextId++, type, dir, lane, x, s, v: v0, v0, a: 0, push: 0, pushV: 0, color: Math.floor(this.rand() * 1000),
+        id: this.nextId++, type, dir, lane, x, s, v: v0, v0, a: 0, push: 0, pushV: 0, give: 0, color: Math.floor(this.rand() * 1000),
         blink: 0, change: null, think: 2 + this.rand() * 8, hurt: 0, honk: 0, px: x, ps: s, rel: {}
       };
       this.cars.push(c);
@@ -273,7 +309,7 @@
               const dirX = c.lane === 0 ? 1 : c.lane === OWN - 1 ? -1 : this.rand() < 0.6 ? -1 : 1;
               const lane = c.lane + dirX;
               if (this.laneFree(c, lanes[lane])) {
-                c.change = { from: c.x, to: lanes[lane], lane, t: -1.1 };
+                c.change = { from: c.base, to: lanes[lane], lane, t: -1.1 };
                 c.blink = dirX;
               }
             }
@@ -292,7 +328,14 @@
       // Смещение после удара возвращается к полосе.
       c.pushV += (-c.push * 2.2 - c.pushV * 2.4) * dt;
       c.push += c.pushV * dt;
-      c.x = (c.base === undefined ? c.x : c.base) + c.push;
+      // Кто-то протискивается между рядами: водитель прижимается к дальнему краю своей полосы.
+      let give = 0;
+      if (c.dir > 0 && !c.change) for (const p of this.players) {
+        const d = (c.s - p.s), off = Math.abs(p.x - c.x), T = TYPES[c.type], long = (T.l + TYPES[p.type].l) / 2;
+        if (d > -long && d < long + 6 + Math.max(0, p.vs - c.v) * 1.6 && off > 1.2 && off < 2.7) give = (p.x < c.x ? 1 : -1) * ((LANE - T.w) / 2 - (T.l > 8 ? 0.15 : 0.35));
+      }
+      c.give += clamp(give - c.give, -0.9 * dt, 0.9 * dt);
+      c.x = (c.base === undefined ? c.x : c.base) + c.push + c.give;
     }
 
     // ——— Коробка передач ———
@@ -448,7 +491,7 @@
       p.s += p.vs * dt;
 
       // Отбойники
-      const half = this.half(p).x;
+      const half = Math.max(...shape(p.type, leanOf(p)).map(q => q[0]));
       p.scrape = Math.max(0, p.scrape - dt * 6);
       for (const sgn of [-1, 1]) {
         const lim = sgn < 0 ? this.road.xMin + half : this.road.xMax - half;
@@ -494,11 +537,6 @@
       this.emit('wreck', { player: p.id, why });
     }
 
-    half(p) {
-      const T = TYPES[p.type], c = Math.abs(Math.cos(p.yaw)), s = Math.abs(Math.sin(p.yaw));
-      return { x: T.w / 2 * c + T.l / 2 * s * 0.8, s: T.l / 2 * c + T.w / 2 * s };
-    }
-
     damage(p, amount, kind, extra) {
       if (p.wrecked) return;
       if (this.level.once) { if (kind === 'side' || kind === 'crash') p.health = 0; }
@@ -513,10 +551,10 @@
     }
 
     collide(p, c) {
-      const T = TYPES[c.type], H = this.half(p);
-      const dx = p.x - c.x, ds = p.s - c.s;
-      const ox = H.x + T.w / 2 - Math.abs(dx), os = H.s + T.l / 2 - Math.abs(ds);
-      if (ox <= 0 || os <= 0) return;
+      const T = TYPES[c.type], dx = p.x - c.x, ds = p.s - c.s;
+      if (Math.abs(dx) > 4.5) return;
+      const [ox, os] = overlap(shape(p.type, leanOf(p)), shape(c.type, turnOf(c) + (c.dir > 0 ? 0 : Math.PI)), dx, ds);
+      if (ox <= 0) return;
       const cv = c.v * c.dir, heavy = T.l > 8;
       if (ox < os * 0.55) {
         // Притёрлись бортами
@@ -624,5 +662,5 @@
     p.input.gas = !danger && p.vs < cruise ? 1 : 0;
   }
 
-  root.Shashki = { World, IDLE, WEATHER, TYPES, GARAGE, LEVELS, levelFits, stickFor, LANE, OWN, ONCOMING, KMH, roadFor, autopilot, clamp, rng };
+  root.Shashki = { World, leanOf, turnOf, shape, overlap, IDLE, WEATHER, TYPES, GARAGE, LEVELS, levelFits, stickFor, LANE, OWN, ONCOMING, KMH, roadFor, autopilot, clamp, rng };
 })(typeof window === 'undefined' ? globalThis : window);

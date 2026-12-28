@@ -1,6 +1,6 @@
 // Картинка: сцена, машины, погода, свет, камера. Читает состояние World и ничего в нём не меняет.
 (function () {
-  const { TYPES, clamp } = Shashki;
+  const { TYPES, clamp, turnOf } = Shashki;
   const Scenery = window.ShashkiScenery, { PERIOD, BEHIND, canvas } = Scenery;
   const mix = (a, b, k) => a + (b - a) * k;
 
@@ -391,7 +391,7 @@
         seen.add(c.id);
         const m = this.vehicle(c), T = TYPES[c.type], U = m.userData, own = c.dir > 0;
         m.position.set(x, 0, z); boxes.push({ x, z, v: c.v * c.dir, w: T.w, h: T.h, l: T.l });
-        m.rotation.y = (own ? 0 : Math.PI) - clamp((c.x - c.px) * 120 / Math.max(c.v, 4), -0.35, 0.35) * (own ? 1 : -1);
+        m.rotation.y = (own ? 0 : Math.PI) - turnOf(c) * (own ? 1 : -1);
         this.addUnder(x, z, m.rotation.y, T);
         const braking = c.a < -1.6;
         const close = z > -70 || c.type === 'truck' && z > -90; U.lod[0].visible = close; U.lod[1].visible = !close;
