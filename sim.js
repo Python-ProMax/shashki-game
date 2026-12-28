@@ -73,15 +73,15 @@
 
   // Машины игрока. pull — тяга при полном моменте (на метр в секунду скорости передачи), tops — скорость на отсечке
   // в каждой передаче (м/с), base — колёсная база (м), nose — доля веса на передних колёсах, curve — доля момента по оборотам, hold — множитель управляемости, bite — тяга колёс.
-  // Необязательные: stops — сила тормозов, sharp — как быстро машина слушается руля, lean — крен кузова, range — запас хода электромобиля (м).
+  // Необязательные: stops — сила тормозов, sharp — как быстро машина слушается руля, lean — крен кузова, steady — на прямой не виляет (управляемость хорошая и выше), range — запас хода электромобиля (м).
   const GARAGE = {
     hnx: {
-      name: 'HNX', base: 2.53, nose: 0.42, box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2, drive: 'rear', power: 280, slide: 0.17,
+      name: 'HNX', steady: true, base: 2.53, nose: 0.42, box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2, drive: 'rear', power: 280, slide: 0.17,
       tops: [20, 31, 43, 55, 67, 80], curve: [[0, 0.5], [1000, 0.62], [2500, 0.82], [4500, 0.94], [6500, 1], [8000, 0.93]],
       vtec: { rpm: 5000, gain: 0.3 }
     },
     mga: {
-      name: 'MGA45', base: 2.729, nose: 0.6, box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07, drive: 'all', power: 421, slide: 0.05,
+      name: 'MGA45', steady: true, base: 2.729, nose: 0.6, box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07, drive: 'all', power: 421, slide: 0.05,
       tops: [17, 27, 37, 48, 59, 70, 81, 92], curve: [[0, 0.3], [1500, 0.42], [2600, 0.86], [3200, 1], [5800, 1], [7200, 0.82]], lag: 0.45
     },
     fgt: {
@@ -93,7 +93,7 @@
       tops: [14.5, 27, 39, 53, 65], curve: [[0, 0.55], [1000, 0.68], [2500, 0.88], [4000, 1], [5600, 0.92], [6500, 0.78]]
     },
     bmx: {
-      name: 'BMX5M', base: 2.972, nose: 0.53, box: 'auto', pull: 192, redline: 7000, idle: 700, drag: 342, hold: 0.8, bite: 1.1, shift: 0.12, drive: 'all', power: 630, slide: 0.05,
+      name: 'BMX5M', steady: true, base: 2.972, nose: 0.53, box: 'auto', pull: 192, redline: 7000, idle: 700, drag: 342, hold: 0.8, bite: 1.1, shift: 0.12, drive: 'all', power: 630, slide: 0.05,
       tops: [16, 25, 34, 43, 54, 66, 79, 92], curve: [[0, 0.42], [1000, 0.62], [1800, 1], [5800, 1], [7000, 0.84]], lag: 0.22
     },
     e34: {
@@ -101,7 +101,7 @@
       tops: [15, 25.5, 38.5, 52, 68], curve: [[0, 0.5], [1000, 0.66], [2500, 0.86], [4200, 1], [5900, 0.94], [6500, 0.82]]
     },
     e36: {
-      name: 'BM36E325', base: 2.7, nose: 0.51, box: 'manual', pull: 96, redline: 6500, idle: 750, drag: 296, hold: 0.88, bite: 0.97, shift: 0.21, drive: 'rear', power: 192, slide: 0.22,
+      name: 'BM36E325', steady: true, base: 2.7, nose: 0.51, box: 'manual', pull: 96, redline: 6500, idle: 750, drag: 296, hold: 0.88, bite: 0.97, shift: 0.21, drive: 'rear', power: 192, slide: 0.22,
       tops: [15, 25.5, 38, 51.5, 67], curve: [[0, 0.5], [1000, 0.66], [2500, 0.86], [4200, 1], [5900, 0.94], [6500, 0.82]]
     },
     mgw: {
@@ -113,23 +113,23 @@
       tops: [16.3, 28.1, 41, 57.4, 80], curve: [[0, 0.6], [1000, 0.78], [2200, 0.93], [3400, 1], [5400, 0.86], [5600, 0.8]], stops: 0.62, sharp: 0.6, lean: 3.2
     },
     xiu: {
-      name: 'XiU7u', base: 3, nose: 0.49, box: 'electric', pull: 1720, redline: 27200, idle: 0, drag: 560, hold: 1, bite: 1.41, shift: 0.01, drive: 'all', power: 1550, slide: 0.03,
+      name: 'XiU7u', steady: true, base: 3, nose: 0.49, box: 'electric', pull: 1720, redline: 27200, idle: 0, drag: 560, hold: 1, bite: 1.41, shift: 0.01, drive: 'all', power: 1550, slide: 0.03,
       tops: [97.5], curve: [[0, 1], [7500, 1], [9500, 0.76], [13000, 0.55], [20000, 0.4], [27200, 0.32]], stops: 1.1, sharp: 1.15, lean: 0.5, range: 10000
     },
     m90: {
-      name: 'BM90F', base: 2.982, nose: 0.55, box: 'auto', pull: 262, redline: 7000, idle: 700, drag: 342, hold: 0.9, bite: 1.27, shift: 0.08, drive: 'all', power: 630, slide: 0.05,
+      name: 'BM90F', steady: true, base: 2.982, nose: 0.55, box: 'auto', pull: 262, redline: 7000, idle: 700, drag: 342, hold: 0.9, bite: 1.27, shift: 0.08, drive: 'all', power: 630, slide: 0.05,
       tops: [15.5, 24.5, 34, 44, 55, 67, 80, 93], curve: [[0, 0.42], [1000, 0.62], [1800, 1], [5860, 1], [7000, 0.84]], lag: 0.2, lean: 0.8
     },
     p91: {
-      name: 'P91', base: 2.45, nose: 0.39, box: 'robot', pull: 262, redline: 7500, idle: 800, drag: 370, hold: 1, bite: 1.44, shift: 0.05, drive: 'rear', power: 720, slide: 0.08,
+      name: 'P91', steady: true, base: 2.45, nose: 0.39, box: 'robot', pull: 262, redline: 7500, idle: 800, drag: 370, hold: 1, bite: 1.44, shift: 0.05, drive: 'rear', power: 720, slide: 0.08,
       tops: [17, 27, 38, 50, 62, 75, 88, 101], curve: [[0, 0.42], [1200, 0.6], [2300, 1], [6000, 1], [7500, 0.86]], lag: 0.18, stops: 1.12, sharp: 1.15, lean: 0.6
     },
     f8s: {
-      name: 'F812S', base: 2.72, nose: 0.47, box: 'robot', pull: 262, redline: 8900, idle: 850, drag: 392, hold: 0.97, bite: 1.26, shift: 0.06, drive: 'rear', power: 800, slide: 0.14,
+      name: 'F812S', steady: true, base: 2.72, nose: 0.47, box: 'robot', pull: 262, redline: 8900, idle: 850, drag: 392, hold: 0.97, bite: 1.26, shift: 0.06, drive: 'rear', power: 800, slide: 0.14,
       tops: [20.1, 29.3, 38.8, 49, 60.5, 74.7, 96], curve: [[0, 0.5], [1000, 0.62], [3500, 0.84], [5500, 0.94], [7000, 1], [8900, 0.94]], stops: 1.08, sharp: 1.08, lean: 0.6
     },
     m60: {
-      name: 'BM60EM', base: 2.889, nose: 0.52, box: 'robot', pull: 167, redline: 8250, idle: 800, drag: 344, hold: 0.88, bite: 1.05, shift: 0.12, drive: 'rear', power: 510, slide: 0.2,
+      name: 'BM60EM', steady: true, base: 2.889, nose: 0.52, box: 'robot', pull: 167, redline: 8250, idle: 800, drag: 344, hold: 0.88, bite: 1.05, shift: 0.12, drive: 'rear', power: 510, slide: 0.2,
       tops: [20.4, 30.7, 45, 58.5, 70.2, 81.4, 98], curve: [[0, 0.45], [1000, 0.58], [3000, 0.82], [5000, 0.95], [6100, 1], [8250, 0.92]]
     }
   };
@@ -545,7 +545,7 @@
       }
       // Круг сцепления: колесо, занятое разгоном или торможением, хуже держит вбок. Сорванное в букс держит совсем слабо.
       const busy = clamp(load, 0, 1), fwd = car.drive === 'front' ? 1 : car.drive === 'all' ? 0.45 : 0, stop = 1 - brake * (0.4 - 0.2 * W.grip);
-      const kF = stop * Math.sqrt(1 - 0.55 * busy * busy * fwd) * (car.drive === 'front' ? 0.9 : 1), kR = stop * Math.sqrt(1 - 0.5 * busy * busy * (1 - fwd)) * (1 - 0.5 * p.burn) * (1.12 + Math.max(0, 0.5 - car.nose));
+      const kF = stop * Math.sqrt(1 - 0.55 * busy * busy * fwd) * (car.drive === 'front' ? 0.9 : 1), kR = stop * Math.sqrt(1 - 0.5 * busy * busy * (1 - fwd)) * (1 - 0.5 * p.burn * (car.steady ? Math.abs(p.steer) : 1)) * (1.12 + Math.max(0, 0.5 - car.nose));
       const grip = a => Math.sin(1.5 * Math.atan(1.73 * a / W.peak));
 
       // Водитель: рулём задают, под каким углом к дороге ехать, и он крутит колёса так, чтобы туда прийти.
@@ -566,11 +566,11 @@
       // Когда корма поехала шире предела шин, её осаживают: на лёгком и среднем уровне почти как система стабилизации.
       const loose = clamp(Math.abs(aR) / W.peak - 0.7, 0, 1.5), wild = this.level.spin && car.drive === 'rear';
       p.yawRate *= 1 - loose * (wild ? 1.6 : 7) * dt;
-      // Буксующая корма сама виляет в стороны: её ловят рулём.
-      const s = p.burn;
-      if (s > 0.12 && !p.fish) p.fish = this.rand() < 0.5 ? 0.6 : 0.6 + Math.PI;
-      p.fish = s > 0.05 ? p.fish + dt * (2.6 + 1.1 * s) : 0;
-      p.yawRate += Math.sin(p.fish) * s * (1.2 + 1.6 * W.grip) * Math.min(1, Math.abs(u) / 5) * dt;
+      // Буксующая корма сама виляет в стороны: её ловят рулём. Послушные машины так не делают, их срывает только в повороте.
+      const s = p.burn, wag = car.steady ? 0 : s;
+      if (wag > 0.12 && !p.fish) p.fish = this.rand() < 0.5 ? 0.6 : 0.6 + Math.PI;
+      p.fish = wag > 0.05 ? p.fish + dt * (2.6 + 1.1 * wag) : 0;
+      p.yawRate += Math.sin(p.fish) * wag * (1.2 + 1.6 * W.grip) * Math.min(1, Math.abs(u) / 5) * dt;
       // Почти стоя шины просто катятся по дуге, на которую смотрят колёса.
       const roll = Math.max(0, u) * Math.tan(p.turn) / L;
       p.yawRate += (roll - p.yawRate) * slow * Math.min(1, 25 * dt);
