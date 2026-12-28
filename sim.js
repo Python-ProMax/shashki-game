@@ -4,12 +4,12 @@
 (function (root) {
   const LANE = 3.6, OWN = 4, ONCOMING = 2, KMH = 3.6;
 
-  // grip — сцепление; lat — предельное боковое ускорение; soft — насколько «вяло» шины ловят занос;
-  // turn/damp — как быстро кузов слушается руля и как быстро перестаёт вилять.
+  // grip — сцепление на разгон и торможение; lat — боковое сцепление шин; peak — угол увода (рад), при котором шина держит
+  // сильнее всего; side — боковая скорость (м/с), с которой водитель перестраивается при руле до упора.
   const WEATHER = {
-    clear: { grip: 1.0, lat: 24, soft: 1.5, turn: 13, damp: 1.0, slide: 10, top: 260 / KMH, flow: 1.0, sight: 420 },
-    rain: { grip: 0.62, lat: 15, soft: 2.2, turn: 9.5, damp: 0.6, slide: 9.5, top: 235 / KMH, flow: 0.93, sight: 330 },
-    snow: { grip: 0.36, lat: 7.4, soft: 3.2, turn: 5.4, damp: 0.36, slide: 8, top: 205 / KMH, flow: 0.8, sight: 300 }
+    clear: { grip: 1.0, lat: 1.22, peak: 0.12, side: 7.2, top: 260 / KMH, flow: 1.0, sight: 420 },
+    rain: { grip: 0.62, lat: 0.86, peak: 0.14, side: 6, top: 235 / KMH, flow: 0.93, sight: 330 },
+    snow: { grip: 0.36, lat: 0.46, peak: 0.19, side: 4.6, top: 205 / KMH, flow: 0.8, sight: 300 }
   };
 
   const TYPES = {
@@ -18,6 +18,9 @@
     fgt: { w: 1.946, l: 4.813, h: 1.379 },
     ldp: { w: 1.68, l: 4.35, h: 1.42 },
     bmx: { w: 2.015, l: 4.938, h: 1.748 },
+    e34: { w: 1.751, l: 4.72, h: 1.412 },
+    e36: { w: 1.698, l: 4.433, h: 1.393 },
+    mgw: { w: 1.796, l: 4.75, h: 1.41 },
     sedan: { w: 1.82, l: 4.6, h: 1.45 },
     hatch: { w: 1.78, l: 4.0, h: 1.5 },
     suv: { w: 1.94, l: 4.75, h: 1.76 },
@@ -59,32 +62,44 @@
     return [ox, os];
   }
   // Углы, с которыми машины нарисованы: столкновения считаются по тому, что видно на экране.
-  const leanOf = p => p.yaw * (p.wrecked ? 1 : 1.15);
+  const leanOf = p => p.yaw;
   const turnOf = c => clamp((c.x - c.px) * 120 / Math.max(c.v, 4), -0.35, 0.35);
 
   // Машины игрока. pull — тяга при полном моменте (на метр в секунду скорости передачи), tops — скорость на отсечке
-  // в каждой передаче (м/с), curve — доля момента по оборотам, hold — множитель управляемости, bite — тяга колёс.
+  // в каждой передаче (м/с), base — колёсная база (м), nose — доля веса на передних колёсах, curve — доля момента по оборотам, hold — множитель управляемости, bite — тяга колёс.
   const GARAGE = {
     hnx: {
-      name: 'HNX', box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2, drive: 'rear', power: 280, slide: 0.17,
+      name: 'HNX', base: 2.53, nose: 0.42, box: 'manual', pull: 168, redline: 8000, idle: 850, drag: 280, hold: 1, bite: 1, shift: 0.2, drive: 'rear', power: 280, slide: 0.17,
       tops: [20, 31, 43, 55, 67, 80], curve: [[0, 0.5], [1000, 0.62], [2500, 0.82], [4500, 0.94], [6500, 1], [8000, 0.93]],
       vtec: { rpm: 5000, gain: 0.3 }
     },
     mga: {
-      name: 'MGA45', box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07, drive: 'all', power: 421, slide: 0.05,
+      name: 'MGA45', base: 2.729, nose: 0.6, box: 'robot', pull: 262, redline: 7200, idle: 800, drag: 345, hold: 0.9, bite: 1.12, shift: 0.07, drive: 'all', power: 421, slide: 0.05,
       tops: [17, 27, 37, 48, 59, 70, 81, 92], curve: [[0, 0.3], [1500, 0.42], [2600, 0.86], [3200, 1], [5800, 1], [7200, 0.82]], lag: 0.45
     },
     fgt: {
-      name: 'FGT500', box: 'auto', pull: 285, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 1.1, shift: 0.24, drive: 'rear', power: 510, slide: 0.32,
+      name: 'FGT500', base: 2.72, nose: 0.55, box: 'auto', pull: 285, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 1.1, shift: 0.24, drive: 'rear', power: 510, slide: 0.32,
       tops: [18, 28, 39, 50, 61, 73, 86, 98], curve: [[0, 0.75], [1000, 0.9], [2200, 1], [4600, 1], [6400, 0.78]]
     },
     ldp: {
-      name: 'LDP', box: 'manual', pull: 80, redline: 6500, idle: 850, drag: 229, hold: 0.7, bite: 0.95, shift: 0.24, drive: 'front', power: 95, slide: 0.1,
+      name: 'LDP', base: 2.492, nose: 0.62, box: 'manual', pull: 80, redline: 6500, idle: 850, drag: 229, hold: 0.7, bite: 0.95, shift: 0.24, drive: 'front', power: 95, slide: 0.1,
       tops: [14.5, 27, 39, 53, 65], curve: [[0, 0.55], [1000, 0.68], [2500, 0.88], [4000, 1], [5600, 0.92], [6500, 0.78]]
     },
     bmx: {
-      name: 'BMX5M', box: 'auto', pull: 192, redline: 7000, idle: 700, drag: 342, hold: 0.8, bite: 1.1, shift: 0.12, drive: 'all', power: 630, slide: 0.05,
+      name: 'BMX5M', base: 2.972, nose: 0.53, box: 'auto', pull: 192, redline: 7000, idle: 700, drag: 342, hold: 0.8, bite: 1.1, shift: 0.12, drive: 'all', power: 630, slide: 0.05,
       tops: [16, 25, 34, 43, 54, 66, 79, 92], curve: [[0, 0.42], [1000, 0.62], [1800, 1], [5800, 1], [7000, 0.84]], lag: 0.22
+    },
+    e34: {
+      name: 'BM34E525', base: 2.761, nose: 0.53, box: 'manual', pull: 90, redline: 6500, idle: 750, drag: 294, hold: 0.76, bite: 0.95, shift: 0.23, drive: 'rear', power: 192, slide: 0.2,
+      tops: [15, 25.5, 38.5, 52, 68], curve: [[0, 0.5], [1000, 0.66], [2500, 0.86], [4200, 1], [5900, 0.94], [6500, 0.82]]
+    },
+    e36: {
+      name: 'BM36E325', base: 2.7, nose: 0.51, box: 'manual', pull: 96, redline: 6500, idle: 750, drag: 296, hold: 0.88, bite: 0.97, shift: 0.21, drive: 'rear', power: 192, slide: 0.22,
+      tops: [15, 25.5, 38, 51.5, 67], curve: [[0, 0.5], [1000, 0.66], [2500, 0.86], [4200, 1], [5900, 0.94], [6500, 0.82]]
+    },
+    mgw: {
+      name: 'MG124E500', base: 2.8, nose: 0.55, box: 'auto', pull: 134, redline: 6000, idle: 650, drag: 316, hold: 0.78, bite: 1.02, shift: 0.3, drive: 'rear', power: 326, slide: 0.26,
+      tops: [19, 32.5, 50.5, 73], curve: [[0, 0.62], [1000, 0.8], [2500, 0.95], [3900, 1], [5700, 0.88], [6000, 0.8]]
     }
   };
 
@@ -156,7 +171,7 @@
 
     addPlayer(lane = 1, car = 'hnx') {
       const p = {
-        id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0,
+        id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0, turn: 0, latG: 0,
         input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
         gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, under: 0, held: 0, still: 0, loose: 0, fish: 0, why: '',
         score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
@@ -429,31 +444,10 @@
       else if (p.hot) { if (I.gas && !p.wrecked) { p.launch = p.hot; if (p.car.drive !== 'all') p.wheel = p.hot * (p.car.power > 400 ? 9 : 2.5); this.emit('launch', { player: p.id, k: p.hot }); } p.hot = 0; }
       p.launch = I.gas && !brake ? Math.max(0, p.launch - dt / 1.5) : 0;
       const gas = p.wrecked || both && !p.held ? 0 : I.gas;
-      const aim = p.wrecked ? 0 : I.steer;
-      const rate = (aim * p.steer <= 0 ? 13 : 6.5) * dt;
+      // Руль поворачивается плавно: к упору медленнее, обратно быстрее.
+      const aim = p.wrecked ? 0 : I.steer, rate = (aim * p.steer <= 0 && p.steer ? 6.5 : 3.6) * dt;
       p.steer += clamp(aim - p.steer, -rate, rate);
       const v = Math.hypot(p.vs, p.vx);
-      const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
-
-      if (p.wrecked) {
-        p.yawRate *= 1 - 1.1 * dt;
-        p.wreckT += dt;
-      } else {
-        // На скользком газ в повороте докручивает корму.
-        const turn = W.turn * (0.35 + 0.65 * p.car.hold);
-        const kick = 1 + gas * (1 - W.grip) * 0.45;
-        const plough = this.understeer(p, gas, v, dt);
-        const target = p.steer * Math.min(0.3, W.slide / Math.max(v, 9)) * kick * Math.min(1, v / 4) * (1 - 0.62 * plough);
-        // Буксующая корма слабее держит курс и сама виляет в стороны: её ловят рулём.
-        const s = p.burn;
-        if (s > 0.12 && !p.fish) p.fish = this.rand() < 0.5 ? 0.6 : 0.6 + Math.PI;
-        p.fish = s > 0.05 ? p.fish + dt * (2.6 + 1.1 * s) : 0;
-        p.yawRate += (turn * turn * (1 - 0.72 * s) * (1 - 0.3 * plough) * (target * (1 + 0.9 * s) - p.yaw) - 2 * W.damp * turn * (1 - 0.45 * s) * p.yawRate) * dt;
-        p.yawRate += Math.sin(p.fish) * s * (5 + 6 * W.grip) * Math.min(1, v / 5) * dt;
-        this.balance(p, s, v, dt);
-      }
-      p.yaw += p.yawRate * dt;
-      if (!p.wrecked) p.yaw = clamp(p.yaw, -0.6, 0.6);
 
       const engine = this.drivetrain(p, gas, dt), rear = p.car.drive === 'rear';
       // Пробуксовка: лишняя тяга раскручивает колёса, а крутящееся колесо держит дорогу хуже.
@@ -469,15 +463,11 @@
       // Воздух: на сухой дороге разгон кончается у предельной скорости машины, в дождь и снег раньше.
       const wall = p.car.drag / KMH * W.top / WEATHER.clear.top;
       if (v > 0.3) along -= stop + 0.35 + p.car.pull * 1.12 * v * v / (wall * wall * wall);
-      // Торможение отнимает у шин боковое сцепление, на льду сильнее.
-      const lat = W.lat * p.car.hold * (1 - 0.5 * p.burn) * (1 - brake * (p.wrecked ? 0.5 : 0.62 - 0.4 * W.grip));
-      const side = p.vx * cos - p.vs * sin;
-      const hold = -lat * Math.tanh(side / W.soft);
-      p.slip = Math.abs(side);
+      const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), hold = this.corner(p, gas, brake, along / full, dt);
       p.spin = p.wheel > 0.8 ? 1 : 0;
       p.acc += (along - p.acc) * (1 - Math.exp(-dt / 0.09));
       p.vx += (along * sin + hold * cos) * dt;
-      p.vs += (along * cos - hold * sin * 0.35) * dt;
+      p.vs += (along * cos - hold * sin) * dt;
       if (p.vs < 0) p.vs = 0;
       if (p.vs < 0.2 && p.wrecked) { p.vx *= 1 - 4 * dt; p.yawRate *= 1 - 4 * dt; }
       p.x += p.vx * dt;
@@ -503,13 +493,61 @@
       p.hitCool = Math.max(0, p.hitCool - dt);
     }
 
-    // Снос передней оси: на скорости от резкого руля передние колёса переднего привода скользят, и машина едет шире,
-    // чем повёрнут руль. Газ усиливает снос; сбросьте газ или верните руль, и нос снова зацепится.
-    understeer(p, gas, v, dt) {
-      const want = p.car.drive !== 'front' ? 0 : clamp((Math.abs(p.steer) - 0.45) / 0.5, 0, 1) * clamp((v - 18) / 20, 0, 1) * (0.55 + 0.45 * gas) * (1.25 - 0.25 * this.wx.grip);
-      p.under += (clamp(want, 0, 1) - p.under) * (1 - Math.exp(-dt / (want > p.under ? 0.14 : 0.22)));
-      p.vs -= 2.6 * p.under * this.wx.grip * dt;   // скользящая резина тормозит
-      return p.under;
+    // Повороты по законам шин. Колесо тянет машину вбок, только когда смотрит не туда, куда катится: чем больше этот угол
+    // увода, тем сильнее, но до предела peak, дальше шина скользит. Передняя и задняя оси считаются отдельно, их разница и
+    // разворачивает кузов. Возвращает боковое ускорение (м/с², вправо от машины).
+    corner(p, gas, brake, load, dt) {
+      const W = this.wx, car = p.car, L = car.base, rear = L * car.nose, front = L - rear, G = 9.81;
+      const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), u = p.vs * cos + p.vx * sin, w = p.vx * cos - p.vs * sin, U = Math.max(u, 3);
+      const mu = W.lat * (0.5 + 0.5 * car.hold) * G;
+      if (p.wrecked) {
+        // Неуправляемая машина скользит всеми колёсами
+        p.yawRate *= 1 - 1.1 * dt; p.yaw += p.yawRate * dt; p.wreckT += dt; p.turn += -p.turn * 3 * dt; p.slip = Math.abs(w); p.latG += -p.latG * 4 * dt;
+        return -mu * 0.65 * Math.tanh(w / 2);
+      }
+      // Круг сцепления: колесо, занятое разгоном или торможением, хуже держит вбок. Сорванное в букс держит совсем слабо.
+      const busy = clamp(load, 0, 1), fwd = car.drive === 'front' ? 1 : car.drive === 'all' ? 0.45 : 0, stop = 1 - brake * (0.4 - 0.2 * W.grip);
+      const kF = stop * Math.sqrt(1 - 0.55 * busy * busy * fwd) * (car.drive === 'front' ? 0.9 : 1), kR = stop * Math.sqrt(1 - 0.5 * busy * busy * (1 - fwd)) * (1 - 0.5 * p.burn) * (1.12 + Math.max(0, 0.5 - car.nose));
+      const grip = a => Math.sin(1.5 * Math.atan(1.73 * a / W.peak));
+
+      // Водитель: рулём задают, под каким углом к дороге ехать, и он крутит колёса так, чтобы туда прийти.
+      // Быстрее, чем держат шины, повернуть нельзя: предел — mu / скорость. Вывернуть колёса мешает и сам руль: rack.
+      const course = p.steer * Math.min(0.55, W.side / Math.max(Math.abs(u), 5)) * (1 + gas * (1 - W.grip) * 0.25);
+      const need = clamp((Math.abs(course) < Math.abs(p.yaw) ? 4.2 : 3.4) * (course - p.yaw), -0.92 * mu / U, 0.92 * mu / U);
+      const slip0 = (w + front * p.yawRate) / U, ask = clamp((need * U + 0.32 * U * (need - p.yawRate)) / (mu * 1.73 * 1.5) * W.peak * 1.35, -1, 1);
+      const cap = W.peak * (car.drive === 'front' ? 0.75 + 0.95 * Math.abs(p.steer) : 1.1);
+      const lock = 0.62 / (1 + Math.max(0, u) / 55), rack = (1.9 / (1 + Math.max(0, u) / 28)) * dt;
+      // Передний привод: резко выкрутил на скорости под газом, и колёса повёрнуты дальше, чем шины могут зацепиться. Нос плывёт наружу.
+      const rush = car.drive === 'front' ? Math.sign(p.steer) * W.peak * 1.5 * p.steer * p.steer * (0.3 + 0.7 * gas) * clamp((u - 14) / 14, 0, 1) * clamp((course - p.yaw) * Math.sign(p.steer) / 0.04, 0, 1) : 0;
+      const aim = u < 4 ? Math.atan(L * need / Math.max(u, 1.2)) : slip0 + clamp(ask + rush, -cap, cap);
+      p.turn += clamp(clamp(aim, -lock, lock) - p.turn, -rack, rack);
+
+      const aF = p.turn - Math.atan2(w + front * p.yawRate, U), aR = -Math.atan2(w - rear * p.yawRate, U);
+      const F = grip(aF) * mu * car.nose * kF * (1 - 0.28 * p.under), R = grip(aR) * mu * (1 - car.nose) * kR, slow = 1 - clamp((u - 1.5) / 3.5, 0, 1);
+      p.yawRate += (front * F - rear * R) / (front * rear * 1.1) * dt;
+      // Когда корма поехала шире предела шин, её осаживают: на лёгком и среднем уровне почти как система стабилизации.
+      const loose = clamp(Math.abs(aR) / W.peak - 0.7, 0, 1.5), wild = this.level.spin && car.drive === 'rear';
+      p.yawRate *= 1 - loose * (wild ? 1.6 : 7) * dt;
+      // Буксующая корма сама виляет в стороны: её ловят рулём.
+      const s = p.burn;
+      if (s > 0.12 && !p.fish) p.fish = this.rand() < 0.5 ? 0.6 : 0.6 + Math.PI;
+      p.fish = s > 0.05 ? p.fish + dt * (2.6 + 1.1 * s) : 0;
+      p.yawRate += Math.sin(p.fish) * s * (1.2 + 1.6 * W.grip) * Math.min(1, Math.abs(u) / 5) * dt;
+      // Почти стоя шины просто катятся по дуге, на которую смотрят колёса.
+      const roll = Math.max(0, u) * Math.tan(p.turn) / L;
+      p.yawRate += (roll - p.yawRate) * slow * Math.min(1, 25 * dt);
+      p.yaw += p.yawRate * dt;
+      if (Math.abs(p.yaw) > 0.8) { p.yaw = Math.sign(p.yaw) * 0.8; p.yawRate = 0; }
+
+      const over = a => Math.max(0, Math.abs(a) - 0.75 * W.peak) * U * 1.2;
+      p.slip = Math.max(over(aR), over(aF) * 0.8);
+      const plough = car.drive === 'front' ? clamp((Math.abs(aF) / W.peak - 1.05) / 0.45, 0, 1) * clamp((u - 12) / 12, 0, 1) : 0;
+      p.under += (plough - p.under) * (1 - Math.exp(-dt / 0.12));
+      this.balance(p, s, u, dt);
+      const pull = (F * Math.cos(p.turn) + R) * (1 - slow) + (roll * rear - w) * 12 * slow + roll * u * slow;
+      p.latG += (pull - p.latG) * (1 - Math.exp(-dt / 0.12));
+      p.vs -= Math.abs(F * Math.sin(p.turn)) * dt;   // повёрнутые колёса тормозят
+      return pull;
     }
 
     // Задний привод на сложных уровнях: газ в пол при вывернутом руле или резкий рывок рулём срывают корму.

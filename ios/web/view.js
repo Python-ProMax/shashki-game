@@ -22,7 +22,10 @@
     mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], glow: [0.66, 0.84], front: { y: 0.575, h: 0.215 }, back: { y: 0.835, h: 0.12 }, name: { y: 0.755, h: 0.062, x: -0.43 } },
     fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], glow: [0.72, 0.84], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } },
     ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], glow: [0.64, 0.82], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } },
-    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], glow: [0.7, 0.98], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } }
+    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], glow: [0.7, 0.98], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } },
+    e34: { r: 0.324, wheels: [1.515, -1.246], radii: [0.324, 0.324], track: [0.735, 0.7475], glow: [0.6, 0.76], front: { y: 0.79, h: 0.05 }, back: { y: 0.93, h: 0.07 }, name: { y: 0.92, h: 0.045, x: -0.5 } },
+    e36: { r: 0.3135, wheels: [1.4565, -1.2435], radii: [0.3135, 0.3135], track: [0.704, 0.7105], glow: [0.6, 0.76], front: { y: 0.745, h: 0.05 }, back: { y: 0.94, h: 0.07 }, name: { y: 0.94, h: 0.045, x: -0.45 } },
+    mgw: { r: 0.327, wheels: [1.535, -1.265], radii: [0.327, 0.327], track: [0.769, 0.7645], glow: [0.62, 0.72], front: { y: 0.68, h: 0.1 }, back: { y: 0.9, h: 0.075 }, name: { y: 0.88, h: 0.045, x: -0.5 } }
   };
   const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};
@@ -251,6 +254,7 @@
     // Кузов из модели; у машин потока есть вторая, упрощённая, для дали
     buildCar(type, color) {
       const M = this.mats(), g = new THREE.Group(), set = { body: [], head: [], tail: [], lod: [] };
+
       for (const name of window.ShashkiModels[type + '_lo'] ? [type, type + '_lo'] : [type]) {
         const G = modelGeo(name, 'body'), part = new THREE.Group(), add = (k, mat) => { const m = new THREE.Mesh(G[k], mat); m.castShadow = k !== 'head' && k !== 'tail'; m.receiveShadow = k === 'trim'; part.add(m); return m; };
         set.body.push(add('paint', this.paint(color))); add('glass', M.glass); add('trim', M.trim); if (G.chrome) add('chrome', M.chrome); set.head.push(add('head', M.headOff)); set.tail.push(add('tail', M.tailOff));
@@ -292,13 +296,7 @@
         for (const [g, m] of [[G.paint, skin], [G.trim, M.trim], [G.head, M.headOn]]) if (g) lamps.add(new THREE.Mesh(g, m));
         body.add(lamps);
       }
-      S.wheels.forEach((z, k) => {
-        const geo = modelGeo(car, k ? 'wheelR' : 'wheelF').trim, flip = geo.clone().rotateY(Math.PI);
-        for (const x of [-1, 1]) {
-          const w = new THREE.Mesh(x > 0 ? geo : flip, M.trim); w.castShadow = true; w.rotation.order = 'YXZ';
-          w.position.set(x * S.track[k], S.radii[k], -z); w.userData.front = !k; group.add(w); wheels.push(w);
-        }
-      });
+      S.wheels.forEach((z, k) => { const set = new window.ShashkiWheels(this.renderer, modelGeo(car, k ? 'wheelR' : 'wheelF').trim, M.trim, 2); group.add(set.group); wheels.push(set); });
       return { group, body, wheels, lamps };
     }
 
@@ -338,6 +336,16 @@
       return m;
     }
 
+    // Колёса ближних машин потока: общий набор на каждый вид колеса, путь переводится в угол по радиусу
+    rollCar(c, x, z, turn, path) {
+      const sets = this.rolling || (this.rolling = {}), cs = Math.cos(turn), sn = Math.sin(turn);
+      for (const [part, wx, r, wz] of window.ShashkiModels[c.type].axles) {
+        const key = c.type + part, set = sets[key] || (sets[key] = new window.ShashkiWheels(this.renderer, modelGeo(c.type, part ? 'wheelR' : 'wheelF').trim, this.mats().trim, 48));
+        if (!set.group.parent) this.scene.add(set.group);
+        for (const s of [-1, 1]) set.put(x + s * wx * cs + wz * sn, r, z - s * wx * sn + wz * cs, turn, path / r, c.v / r, s < 0);
+      }
+    }
+
     clearCars() { this.clearMarks(); for (const [id, m] of this.meshes) { m.visible = false; this.pool[m.userData.type].push(m); } this.meshes.clear(); }
 
     resize(w, h) {
@@ -356,9 +364,9 @@
       // Игрок
       const H = this.hero;
       this.pitch = mix(this.pitch || 0, clamp(this.cam.aim * 0.036, -0.05, 0.05), Math.min(1, dt * 4));
-      this.roll = mix(this.roll || 0, clamp(p.steer * 0.045 * Math.min(1, v / 20), -0.05, 0.05), Math.min(1, dt * 7));
+      this.roll = mix(this.roll || 0, clamp(p.latG * 0.0042, -0.055, 0.055), Math.min(1, dt * 6));
       if (opt.menu || this.cam.mode !== 2) this.addUnder(px, 0, -yaw, this.heroT);
-      H.position.set(px, 0, 0); H.rotation.y = -yaw * (p.wrecked ? 1 : 1.15);
+      H.position.set(px, 0, 0); H.rotation.y = -yaw;
       if (snow) {
         // Колёса переваливаются через гребни накатанного снега
         const S = this.heroS, q = [0, 1].flatMap(k => [-1, 1].map(e => Scenery.snowHeight(px + e * S.track[k], ps + S.wheels[k], this.road))), lift = 0.55, f = Math.min(1, dt * 14);
@@ -366,8 +374,14 @@
         H.position.y = this.bump[0]; this.pitch += this.bump[1] * 0.3; this.roll += this.bump[2] * 0.3;
       }
       this.heroBody.rotation.set(this.pitch, 0, this.roll);
-      this.spinA = (this.spinA || 0) - v * dt / this.heroR; this.spinB = (this.spinB || 0) - (v + p.wheel) * dt / this.heroR;
-      for (const w of this.heroWheels) { w.rotation.x = p.car.drive === 'all' || w.userData.front === (p.car.drive === 'front') ? this.spinB : this.spinA; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
+      // Ведущие колёса в пробуксовке крутятся быстрее свободных, передние повёрнуты ровно так, как в физике
+      this.spin = this.spin || [0, 0];
+      this.heroWheels.forEach((set, k) => {
+        const S = this.heroS, driven = p.car.drive === 'all' || (p.car.drive === 'front') === !k, w = (v + (driven ? p.wheel : 0)) / S.radii[k];
+        this.spin[k] = (this.spin[k] + w * dt) % (Math.PI * 2); set.begin();
+        for (const x of [-1, 1]) set.put(x * S.track[k], S.radii[k], -S.wheels[k], k ? 0 : -p.turn, this.spin[k], w, x < 0);
+        set.end();
+      });
       const stop = p.input.brake > 0.1 || p.wrecked;
       if (this.heroLamps) this.heroLamps.visible = lights;
       dress(this.heroBody.userData.head, lights ? M.headOn : M.headOff);
@@ -384,6 +398,7 @@
       }
 
       // Остальные машины
+      for (const k in this.rolling) this.rolling[k].begin();
       const seen = new Set(), boxes = [], blinkOn = t % 0.8 < 0.42;
       for (const c of world.cars) {
         const z = -(mix(c.ps, c.s, alpha) - ps), x = mix(c.px, c.x, alpha);
@@ -395,6 +410,8 @@
         this.addUnder(x, z, m.rotation.y, T);
         const braking = c.a < -1.6;
         const close = z > -70 || c.type === 'truck' && z > -90; U.lod[0].visible = close; U.lod[1].visible = !close;
+        U.spin = ((U.spin || 0) + c.v * dt / 0.33) % (Math.PI * 200);
+        if (close) this.rollCar(c, x, z, m.rotation.y, U.spin * 0.33);
         dress(U.head, lights ? M.headOn : M.headOff);
         dress(U.tail, braking ? M.tailStop : lights ? M.tailOn : M.tailOff);
         const half = T.l / 2, lx = T.w / 2 - 0.35, back = z + (own ? half : -half), front = z - (own ? half : -half);
@@ -416,6 +433,7 @@
         if ((wet || snow) && z < 5 && z > -130 && Math.random() < dt * (T.l > 8 ? 34 : 13))
           this.puff(x + (Math.random() - 0.5) * T.w, c.s - c.dir * half, 0.3, (Math.random() - 0.5) * 1.5, c.v * c.dir * 0.55, 0.8, T.l > 8 ? 1.7 : 1.1, 0.8, wet ? 0.16 : 0.24, snow ? 1 : 0.75);
       }
+      for (const k in this.rolling) this.rolling[k].end();
       for (const [id, m] of this.meshes) if (!seen.has(id)) { m.visible = false; this.pool[m.userData.type].push(m); this.meshes.delete(id); }
 
       if (night) for (const l of this.lamps) {

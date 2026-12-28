@@ -4,8 +4,8 @@
   const { clamp } = Shashki;
   const PAD = 0.1;                       // запас по краям каждой петли: MP3 сдвигает начало
   const HORNS = [['horn1s', 'horn1'], ['horn2', 'horn2'], ['horn3s', 'horn3'], ['horn4', 'horn4']];
-  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500, bmx: 7000 };
-  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8, bmx: 0.86 };   // записи разной громкости, здесь они выровнены
+  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500, bmx: 7000, e34: 6500, e36: 6500, mgw: 6000 };
+  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8, bmx: 0.86, e34: 0.8, e36: 0.84, mgw: 0.82 };   // записи разной громкости, здесь они выровнены
   const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
