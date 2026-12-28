@@ -1,0 +1,433 @@
+// Симуляция: дорога, физика, трафик, столкновения, очки.
+// Здесь нет ни графики, ни звука, поэтому этот же файл сможет работать на сервере мультиплеера.
+// Координаты: s — метры вдоль дороги, x — метры поперёк (0 — левый край наших полос, вправо плюс).
+(function (root) {
+  const LANE = 3.6, OWN = 4, ONCOMING = 2, KMH = 3.6;
+
+  // grip — сцепление; lat — предельное боковое ускорение; soft — насколько «вяло» шины ловят занос;
+  // turn/damp — как быстро кузов слушается руля и как быстро перестаёт вилять.
+  const WEATHER = {
+    clear: { grip: 1.0, lat: 24, soft: 1.5, turn: 13, damp: 1.0, slide: 10, top: 260 / KMH, flow: 1.0, sight: 420 },
+    rain: { grip: 0.62, lat: 15, soft: 2.2, turn: 9.5, damp: 0.6, slide: 9.5, top: 235 / KMH, flow: 0.93, sight: 330 },
+    snow: { grip: 0.36, lat: 7.4, soft: 3.2, turn: 5.4, damp: 0.36, slide: 8, top: 205 / KMH, flow: 0.8, sight: 300 }
+  };
+
+  const TYPES = {
+    player: { w: 1.88, l: 4.65, h: 1.36 },
+    sedan: { w: 1.82, l: 4.6, h: 1.45 },
+    hatch: { w: 1.78, l: 4.0, h: 1.5 },
+    suv: { w: 1.94, l: 4.75, h: 1.76 },
+    van: { w: 2.0, l: 5.5, h: 2.35 },
+    truck: { w: 2.5, l: 13, h: 3.7 },
+    bus: { w: 2.5, l: 11.6, h: 3.2 }
+  };
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  // mode: 'barrier' — встречка за ограждением; 'open' — двойная сплошная, выезжать можно.
+  function roadFor(mode) {
+    const barrier = mode === 'barrier';
+    const median = barrier ? 2.0 : 0.7;
+    const right = OWN * LANE;
+    const left = -median - ONCOMING * LANE;
+    return {
+      barrier, median, right, left,
+      own: Array.from({ length: OWN }, (_, i) => (i + 0.5) * LANE),
+      oncoming: Array.from({ length: ONCOMING }, (_, i) => -median - (i + 0.5) * LANE),
+      railRight: right + 2.2,
+      railLeft: left - 1.6,
+      xMin: barrier ? -median / 2 + 0.32 : left - 1.6,
+      xMax: right + 2.2
+    };
+  }
+
+  class World {
+    constructor({ mode = 'barrier', weather = 'clear', seed = 1 } = {}) {
+      this.mode = mode;
+      this.weather = weather;
+      this.wx = WEATHER[weather];
+      this.road = roadFor(mode);
+      this.rand = rng(seed);
+      this.time = 0;
+      this.nextId = 1;
+      this.cars = [];
+      this.players = [];
+      this.events = [];
+    }
+
+    addPlayer(lane = 1) {
+      const p = {
+        id: this.nextId++, type: 'player', x: this.road.own[lane], s: 0, vs: 25, vx: 0, yaw: 0, yawRate: 0, steer: 0,
+        input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
+        score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
+      };
+      p.px = p.x; p.ps = p.s; p.pyaw = 0;
+      this.players.push(p);
+      if (this.players.length === 1) this.fill(p);
+      return p;
+    }
+
+    emit(type, data) { this.events.push(Object.assign({ type }, data)); }
+
+    // ——— Трафик ———
+    gap(lane, dir, s) {
+      const base = dir > 0 ? 88 - Math.min(38, s / 220) : 92;
+      return base * (0.45 + this.rand() * 1.15) * (this.wx.flow < 0.9 ? 1.12 : 1);
+    }
+
+    spawn(lane, dir, s) {
+      const r = this.rand();
+      const slow = dir > 0 ? lane >= 2 : lane === 1;
+      const type = slow && r < 0.2 ? 'truck' : slow && r < 0.27 ? 'bus' : r < 0.36 ? 'van' : r < 0.55 ? 'suv' : r < 0.74 ? 'hatch' : 'sedan';
+      const base = dir > 0 ? [112, 100, 90, 80][lane] : [100, 84][lane];
+      const heavy = type === 'truck' || type === 'bus';
+      const v0 = (base + (this.rand() - 0.5) * 18) * (heavy ? 0.9 : 1) * this.wx.flow / KMH;
+      const x = (dir > 0 ? this.road.own : this.road.oncoming)[lane];
+      const c = {
+        id: this.nextId++, type, dir, lane, x, s, v: v0, v0, a: 0, push: 0, pushV: 0, color: Math.floor(this.rand() * 1000),
+        blink: 0, change: null, think: 2 + this.rand() * 8, hurt: 0, honk: 0, px: x, ps: s, rel: {}
+      };
+      this.cars.push(c);
+      return c;
+    }
+
+    // Никогда не ставим четыре машины стеной: рядом должно быть не больше двух других.
+    crowded(s, dir) {
+      let n = 0;
+      for (const c of this.cars) if (c.dir === dir && Math.abs(c.s - s) < 13) n++;
+      return n >= 3;
+    }
+
+    fill(p) {
+      for (let lane = 0; lane < OWN; lane++) {
+        for (let s = p.s + 95 + this.rand() * 60; s < p.s + this.wx.sight; s += Math.max(26, this.gap(lane, 1, 0)))
+          if (!this.crowded(s, 1)) this.spawn(lane, 1, s);
+      }
+      for (let lane = 0; lane < ONCOMING; lane++)
+        for (let s = p.s + 40; s < p.s + this.wx.sight + 60; s += Math.max(26, this.gap(lane, -1, 0))) this.spawn(lane, -1, s);
+    }
+
+    feed() {
+      const lead = this.players.reduce((a, b) => b.s > a.s ? b : a);
+      const tail = this.players.reduce((a, b) => b.s < a.s ? b : a);
+      const far = this.wx.sight;
+      this.cars = this.cars.filter(c => c.s > tail.s - 130 && c.s < lead.s + far + 160);
+      for (let lane = 0; lane < OWN; lane++) {
+        let front = -1e9, back = 1e9;
+        for (const c of this.cars) if (c.dir > 0 && c.lane === lane) { front = Math.max(front, c.s); back = Math.min(back, c.s); }
+        const at = Math.max(lead.s + far, front + 28);
+        if (front < lead.s + far - 28 && at < lead.s + far + 60) {
+          const s = Math.max(lead.s + far, front + this.gap(lane, 1, lead.s));
+          if (s < lead.s + far + 120 && !this.crowded(s, 1)) this.spawn(lane, 1, s);
+        }
+        const flow = [112, 100, 90, 80][lane] * this.wx.flow / KMH;
+        if (tail.vs < flow - 4 && back > tail.s - 60 && !this.crowded(tail.s - 115, 1)) this.spawn(lane, 1, tail.s - 115);
+      }
+      for (let lane = 0; lane < ONCOMING; lane++) {
+        let front = -1e9;
+        for (const c of this.cars) if (c.dir < 0 && c.lane === lane) front = Math.max(front, c.s);
+        const need = lead.s + far + 60;
+        if (front < need - 28) {
+          const s = Math.max(need, front + this.gap(lane, -1, lead.s));
+          if (s < need + 100) this.spawn(lane, -1, s);
+        }
+      }
+    }
+
+    // Ближайший впереди в полосе (учитывая игроков). Возвращает расстояние между бамперами и скорость.
+    ahead(c, x) {
+      let best = 1e9, v = 0;
+      const lc = TYPES[c.type].l;
+      for (const o of this.cars) {
+        if (o === c || o.dir !== c.dir) continue;
+        if (Math.abs(o.x - x) > 2.0 && !(o.change && Math.abs(o.change.to - x) < 1)) continue;
+        const d = (o.s - c.s) * c.dir;
+        if (d <= 0) continue;
+        const g = d - (lc + TYPES[o.type].l) / 2;
+        if (g < best) { best = g; v = o.v; }
+      }
+      for (const p of this.players) {
+        if (Math.abs(p.x - x) > 1.95) continue;
+        const d = (p.s - c.s) * c.dir;
+        if (d <= 0) continue;
+        const g = d - (lc + TYPES.player.l) / 2;
+        if (g < best) { best = g; v = p.vs * c.dir; }
+      }
+      return { gap: best, v };
+    }
+
+    laneFree(c, x) {
+      const mine = TYPES[c.type].l / 2;
+      for (const o of this.cars) {
+        if (o === c || o.dir !== c.dir) continue;
+        if (Math.abs(o.x - x) > 2 && !(o.change && Math.abs(o.change.to - x) < 1)) continue;
+        if (Math.abs(o.s - c.s) < mine + TYPES[o.type].l / 2 + 9) return false;
+      }
+      for (const p of this.players) {
+        const d = p.s - c.s;
+        const closing = Math.max(0, p.vs - c.v);
+        if (Math.abs(p.x - x) < 3 && d < mine + 12 && d > -(mine + 14 + closing * 2.2)) return false;
+      }
+      return true;
+    }
+
+    stepCar(c, dt) {
+      c.px = c.x; c.ps = c.s;
+      const lead = this.ahead(c, c.change && c.change.t > 0 ? c.change.to : c.x);
+      const v0 = c.hurt > 0 ? c.v0 * 0.55 : c.v0;
+      let a = 2 * (1 - Math.pow(c.v / Math.max(v0, 1), 4));
+      if (lead.gap < 200) {
+        const want = 4 + Math.max(0, c.v * 1.1 + c.v * (c.v - lead.v) / 4.6);
+        const g = Math.max(lead.gap, 0.6);
+        a -= 2 * (want / g) * (want / g);
+      }
+      c.a = clamp(a, -9 * Math.max(0.45, this.wx.grip), 2);
+      c.v = Math.max(0, c.v + c.a * dt);
+      c.s += c.v * c.dir * dt;
+      c.hurt = Math.max(0, c.hurt - dt);
+      c.honk = Math.max(0, c.honk - dt);
+
+      // Перестроение: сначала поворотник, потом плавный манёвр.
+      if (c.dir > 0) {
+        const lanes = this.road.own;
+        if (c.change) {
+          c.change.t += dt;
+          const k = clamp(c.change.t / 2.4, 0, 1);
+          if (c.change.t < 0) { if (!this.laneFree(c, c.change.to)) { c.change = null; c.blink = 0; } }
+          else {
+            c.base = c.change.from + (c.change.to - c.change.from) * k * k * (3 - 2 * k);
+            if (k >= 1) { c.lane = c.change.lane; c.change = null; c.blink = 0; c.think = 6 + this.rand() * 10; }
+          }
+        } else {
+          c.base = lanes[c.lane];
+          c.think -= dt;
+          if (c.think <= 0) {
+            c.think = 3 + this.rand() * 7;
+            const heavy = c.type === 'truck' || c.type === 'bus';
+            const stuck = lead.gap < 32 && lead.v < c.v0 - 1.5;
+            if (!heavy && (stuck || this.rand() < 0.16)) {
+              const dirX = c.lane === 0 ? 1 : c.lane === OWN - 1 ? -1 : this.rand() < 0.6 ? -1 : 1;
+              const lane = c.lane + dirX;
+              if (this.laneFree(c, lanes[lane])) {
+                c.change = { from: c.x, to: lanes[lane], lane, t: -1.1 };
+                c.blink = dirX;
+              }
+            }
+          }
+        }
+      } else {
+        c.base = this.road.oncoming[c.lane];
+        for (const p of this.players) {
+          const d = c.s - p.s;
+          if (p.x < -this.road.median && d > 0 && d < 150 && Math.abs(p.x - c.x) < 2 && !c.honk) {
+            c.honk = 2.5; c.hurt = 1.5;
+            this.emit('honk', { id: c.id, d });
+          }
+        }
+      }
+      // Смещение после удара возвращается к полосе.
+      c.pushV += (-c.push * 2.2 - c.pushV * 2.4) * dt;
+      c.push += c.pushV * dt;
+      c.x = (c.base === undefined ? c.x : c.base) + c.push;
+    }
+
+    // ——— Физика игрока ———
+    stepPlayer(p, dt) {
+      const W = this.wx, I = p.input;
+      p.px = p.x; p.ps = p.s; p.pyaw = p.yaw;
+      const gas = p.wrecked ? 0 : I.gas, brake = p.wrecked ? 0.55 : I.brake;
+      const aim = p.wrecked ? 0 : I.steer;
+      const rate = (aim * p.steer <= 0 ? 13 : 6.5) * dt;
+      p.steer += clamp(aim - p.steer, -rate, rate);
+      const v = Math.hypot(p.vs, p.vx);
+      const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw);
+
+      if (p.wrecked) {
+        p.yawRate *= 1 - 1.1 * dt;
+        p.wreckT += dt;
+      } else {
+        // На скользком газ в повороте докручивает корму.
+        const kick = 1 + gas * (1 - W.grip) * 0.45;
+        const target = p.steer * Math.min(0.3, W.slide / Math.max(v, 9)) * kick * Math.min(1, v / 4);
+        p.yawRate += (W.turn * W.turn * (target - p.yaw) - 2 * W.damp * W.turn * p.yawRate) * dt;
+      }
+      p.yaw += p.yawRate * dt;
+      if (!p.wrecked) p.yaw = clamp(p.yaw, -0.45, 0.45);
+
+      const engine = 8.2 * gas * Math.max(0, 1 - Math.pow(v / W.top, 2.2));
+      const traction = 10.5 * W.grip;
+      let along = Math.min(engine, traction);
+      const stop = brake * (12.5 * W.grip);
+      if (v > 0.3) along -= stop + (gas ? 0 : 0.9) + 0.00018 * v * v;
+      // Торможение отнимает у шин боковое сцепление, на льду сильнее.
+      const lat = W.lat * (1 - brake * (p.wrecked ? 0.5 : 0.62 - 0.4 * W.grip));
+      const side = p.vx * cos - p.vs * sin;
+      const hold = -lat * Math.tanh(side / W.soft);
+      p.slip = Math.abs(side);
+      p.spin = engine > traction * 0.98 && gas ? 1 : 0;
+      p.vx += (along * sin + hold * cos) * dt;
+      p.vs += (along * cos - hold * sin * 0.35) * dt;
+      if (p.vs < 0) p.vs = 0;
+      if (p.vs < 0.2 && p.wrecked) { p.vx *= 1 - 4 * dt; p.yawRate *= 1 - 4 * dt; }
+      p.x += p.vx * dt;
+      p.s += p.vs * dt;
+
+      // Отбойники
+      const half = this.half(p).x;
+      p.scrape = Math.max(0, p.scrape - dt * 6);
+      for (const sgn of [-1, 1]) {
+        const lim = sgn < 0 ? this.road.xMin + half : this.road.xMax - half;
+        if ((p.x - lim) * sgn <= 0) continue;
+        p.x = lim;
+        const hit = Math.max(0, p.vx * sgn);
+        if (hit > 0.6) {
+          this.damage(p, hit * hit * 0.42 + hit * 0.5, 'rail', { side: sgn, power: hit });
+          p.yawRate -= sgn * Math.min(hit, 8) * 0.22;
+        }
+        p.vx = -p.vx * 0.28;
+        p.vs = Math.max(0, p.vs - 7 * dt);
+        p.scrape = 1; p.side = sgn;
+        if (!p.wrecked && p.vs > 5) this.damage(p, 5 * dt, 'scrape');
+      }
+      p.hitCool = Math.max(0, p.hitCool - dt);
+    }
+
+    half(p) {
+      const T = TYPES.player, c = Math.abs(Math.cos(p.yaw)), s = Math.abs(Math.sin(p.yaw));
+      return { x: T.w / 2 * c + T.l / 2 * s * 0.8, s: T.l / 2 * c + T.w / 2 * s };
+    }
+
+    damage(p, amount, kind, extra) {
+      if (p.wrecked) return;
+      p.health = Math.max(0, p.health - amount);
+      if (kind !== 'scrape') {
+        p.combo = 0; p.comboT = 0; p.lastSide = 0;
+        this.emit('hit', Object.assign({ player: p.id, kind, amount }, extra));
+      }
+      if (p.health <= 0) {
+        p.wrecked = true;
+        this.emit('wreck', { player: p.id });
+      }
+    }
+
+    collide(p, c) {
+      const T = TYPES[c.type], H = this.half(p);
+      const dx = p.x - c.x, ds = p.s - c.s;
+      const ox = H.x + T.w / 2 - Math.abs(dx), os = H.s + T.l / 2 - Math.abs(ds);
+      if (ox <= 0 || os <= 0) return;
+      const cv = c.v * c.dir, heavy = T.l > 8;
+      if (ox < os * 0.55) {
+        // Притёрлись бортами
+        const sgn = dx >= 0 ? 1 : -1, rel = Math.max(0, -p.vx * sgn);
+        p.x += sgn * ox * (heavy ? 1 : 0.8);
+        c.push -= heavy ? 0 : sgn * ox * 0.2;
+        c.pushV -= heavy ? 0 : sgn * rel * 0.45;
+        p.vx = sgn * (rel * 0.3 + 0.6);
+        p.scrape = 1; p.side = -sgn;
+        if (!p.hitCool) {
+          this.damage(p, 3 + rel * rel * 0.35 + Math.abs(p.vs - cv) * (c.dir < 0 ? 0.35 : 0.07), 'side', { side: -sgn, power: rel + 2 });
+          p.yawRate += sgn * Math.min(rel, 6) * 0.12;
+          p.hitCool = 0.35;
+        }
+        c.hurt = 2.5;
+      } else {
+        // Удар в лоб или в корму
+        const front = ds < 0, rel = front ? p.vs - cv : cv - p.vs;
+        p.s += (front ? -1 : 1) * os;
+        if (rel > 0) {
+          const share = heavy ? 0.95 : 0.6;
+          const next = p.vs + (cv - p.vs) * share;
+          if (c.dir > 0) c.v = Math.max(0, c.v + (p.vs - cv) * (1 - share));
+          else c.v = 0;
+          p.vs = Math.max(0, front ? next - rel * 0.08 : next);
+          if (!p.hitCool) {
+            p.yawRate += (dx >= 0 ? 1 : -1) * Math.min(rel, 40) * 0.05;
+            this.damage(p, 2 + rel * rel * (front ? 0.13 : 0.05), 'crash', { power: rel, side: 0 });
+            p.hitCool = 0.35;
+          }
+        }
+        c.hurt = 4;
+        c.pushV += (dx >= 0 ? -1 : 1) * Math.min(Math.abs(rel), 20) * (heavy ? 0.02 : 0.14);
+      }
+    }
+
+    // Обгоны впритирку и «шашки» — поочерёдно слева и справа.
+    judge(p, c) {
+      const now = c.s - p.s, was = c.rel[p.id];
+      c.rel[p.id] = now;
+      if (was === undefined || was <= 0 || now > 0 || p.wrecked) return;
+      const dv = p.vs - c.v * c.dir;
+      const room = Math.abs(p.x - c.x) - (TYPES.player.w + TYPES[c.type].w) / 2;
+      if (c.dir > 0) p.passes++;
+      if (dv < 5.5 || room > 5) return;
+      if (room > 1.35) { if (c.dir > 0) p.score += 20; return; }
+      const side = p.x < c.x ? -1 : 1;
+      const weave = c.dir > 0 && p.comboT > 0 && p.lastSide === -side;
+      const kind = c.dir < 0 ? 'oncoming' : weave ? 'weave' : 'tight';
+      p.combo = Math.min(10, p.combo + 1);
+      p.topCombo = Math.max(p.topCombo, p.combo);
+      p.comboT = 4.5;
+      if (c.dir > 0) p.lastSide = side;
+      p.tight++;
+      if (weave) p.weaves++;
+      const points = Math.round((room < 0.6 ? 150 : 100) * (kind === 'tight' ? 1 : 2) * p.combo);
+      p.score += points;
+      this.emit('pass', { player: p.id, kind, points, combo: p.combo, side, close: room < 0.6 });
+    }
+
+    step(dt) {
+      this.time += dt;
+      for (const p of this.players) this.stepPlayer(p, dt);
+      for (const c of this.cars) this.stepCar(c, dt);
+      for (const p of this.players) {
+        for (const c of this.cars) {
+          if (Math.abs(c.s - p.s) < 14) this.collide(p, c);
+          this.judge(p, c);
+        }
+        if (p.wrecked) continue;
+        const wrongWay = p.x < -this.road.median * 0.5 && !this.road.barrier;
+        p.score += p.vs * dt * (p.vs > 28 ? 0.5 : 0.1) * (wrongWay ? 3 : 1);
+        if (wrongWay) p.oncomingM += p.vs * dt;
+        p.wrongWay = wrongWay;
+        p.topSpeed = Math.max(p.topSpeed, p.vs);
+        if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }
+      }
+      this.feed();
+    }
+  }
+
+  // Простой водитель: едет за заставкой меню и гоняет автоматические проверки физики.
+  function autopilot(world, p, cruise = 38) {
+    const lanes = world.road.own, reach = 30 + p.vs * (world.wx.grip < 0.5 ? 2.6 : 1.8);
+    let best = 0, bestScore = -1e9;
+    for (let i = 0; i < lanes.length; i++) {
+      let room = reach;
+      for (const c of world.cars) {
+        if (c.dir < 0) continue;
+        const near = Math.abs(c.x - lanes[i]) < 2.3 || c.change && c.change.lane === i;
+        const d = c.s - p.s;
+        if (near && d > -8 && d < reach) room = Math.min(room, Math.max(0, d - 8) + Math.max(0, c.v - p.vs + 8));
+      }
+      const score = room - Math.abs(lanes[i] - p.x) * 3.2;
+      if (score > bestScore) { bestScore = score; best = i; }
+    }
+    const err = lanes[best] - p.x;
+    p.input.steer = clamp(err * 0.42 - p.vx * (world.wx.grip < 0.5 ? 0.34 : 0.2), -1, 1);
+    const lead = world.ahead({ type: 'player', dir: 1, s: p.s }, p.x);
+    const danger = lead.gap < 8 + Math.max(0, p.vs - lead.v) * (1.1 / Math.max(0.4, world.wx.grip));
+    p.input.brake = danger && p.vs > lead.v ? 0.8 : 0;
+    p.input.gas = !danger && p.vs < cruise ? 1 : 0;
+  }
+
+  root.Shashki = { World, WEATHER, TYPES, LANE, OWN, ONCOMING, KMH, roadFor, autopilot, clamp, rng };
+})(typeof window === 'undefined' ? globalThis : window);

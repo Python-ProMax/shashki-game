@@ -1,0 +1,176 @@
+// Меню, управление, игровой цикл и табло.
+(function () {
+  const { World, WEATHER, KMH, autopilot, clamp } = Shashki;
+  const $ = id => document.getElementById(id), root = document.documentElement;
+  const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('shashki.' + k)) || d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('shashki.' + k, JSON.stringify(v)); } catch { /* хранилище недоступно */ } } };
+  const num = n => Math.round(n).toLocaleString('ru-RU');
+
+  const pick = Object.assign({ mode: 'barrier', weather: 'clear', time: 'day' }, store.get('pick', {}));
+  let best = store.get('best', {});
+  const key = () => [pick.mode, pick.weather, pick.time].join('-');
+  const NOTES = {
+    clear: 'Сухой асфальт. Машина держит дорогу и сразу слушается руля.',
+    rain: 'Мокро. Машину сносит в поворотах, тормозной путь в полтора раза длиннее.',
+    snow: 'Гололёд. Корму водит, тормозной путь больше чем вдвое длиннее. Рулите заранее.'
+  };
+
+  let view;
+  const sound = new ShashkiSound();
+  try { if (!window.THREE) throw new Error('three'); view = new ShashkiView($('scene')); }
+  catch (e) {
+    console.error(e);
+    $('fail').hidden = false; $('menu').hidden = true;
+    $('fail').textContent = window.THREE ? 'Браузер не смог включить 3D-графику (WebGL). Включите аппаратное ускорение в настройках браузера и обновите страницу.' : 'Не загрузилась библиотека графики. Проверьте интернет и обновите страницу.';
+    return;
+  }
+
+  let world, me, state = 'menu', last = 0, acc = 0, overT = 0, seed = Date.now() % 1e9;
+  const STEP = 1 / 120;
+
+  function build(playing) {
+    world = new World({ mode: pick.mode, weather: pick.weather, seed: seed++ });
+    view.clearCars();
+    view.setScene(world.road, pick.weather, pick.time);
+    me = world.addPlayer(1);
+    view.lastV = undefined; view.cam.x = me.x; view.cam.shake = 0; acc = 0;
+    if (playing) $('pops').textContent = '';
+  }
+
+  function setState(s) {
+    state = s; root.dataset.state = s;
+    $('menu').hidden = s !== 'menu'; $('hud').hidden = s === 'menu'; $('pause').hidden = s !== 'pause'; $('over').hidden = s !== 'over';
+    if (s !== 'play') $('hint').hidden = true;
+    if (s === 'pause') sound.hush();
+    release();
+  }
+
+  function start() { sound.start(); build(true); setState('play'); $('scene').focus({ preventScroll: true }); hint(); }
+  function menu() { build(false); setState('menu'); refresh(); $('go').focus({ preventScroll: true }); }
+  function pause() { if (state === 'play') { setState('pause'); $('resume').focus(); } else if (state === 'pause') { sound.start(); setState('play'); $('scene').focus({ preventScroll: true }); last = 0; } }
+
+  function finish() {
+    const score = Math.round(me.score), old = best[key()] || 0, record = score > old;
+    if (record) { best[key()] = score; store.set('best', best); }
+    $('overTitle').textContent = record ? 'Новый рекорд' : 'Машина разбита';
+    $('overScore').textContent = num(score);
+    $('overBest').textContent = record ? (old ? `Прошлый рекорд: ${num(old)}` : 'Первый результат в этих условиях') : `Рекорд в этих условиях: ${num(old)}`;
+    const rows = [['Дистанция', (me.s / 1000).toFixed(1).replace('.', ',') + ' км'], ['Максимальная скорость', num(me.topSpeed * KMH) + ' км/ч'], ['Обогнал машин', num(me.passes)], ['Впритирку', num(me.tight)], ['Шашек', num(me.weaves)], ['Лучшая серия', '×' + me.topCombo]];
+    if (pick.mode === 'open') rows.push(['По встречке', num(me.oncomingM) + ' м']);
+    $('overRows').replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+    setState('over'); $('again').focus({ preventScroll: true });
+  }
+
+  // ——— Меню ———
+  function refresh() {
+    for (const i of document.querySelectorAll('#menu input')) i.checked = pick[i.name] === i.value;
+    $('note').textContent = NOTES[pick.weather];
+    $('grip').style.width = WEATHER[pick.weather].grip * 100 + '%';
+    const b = best[key()];
+    $('best').textContent = b ? `Рекорд в этих условиях: ${num(b)}` : 'В этих условиях рекорда ещё нет';
+  }
+  $('menu').addEventListener('change', e => { pick[e.target.name] = e.target.value; store.set('pick', pick); build(false); refresh(); });
+  $('menu').addEventListener('submit', e => { e.preventDefault(); start(); });
+  $('again').onclick = start; $('toMenu').onclick = $('toMenu2').onclick = menu; $('resume').onclick = $('pauseBtn').onclick = pause; $('restart').onclick = start;
+  const muteUI = m => { $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'Звук выкл.' : 'Звук вкл.'; };
+  function mute() { sound.mute(!sound.muted); store.set('mute', sound.muted); muteUI(sound.muted); }
+  $('mute').onclick = mute;
+  sound.muted = store.get('mute', false); muteUI(sound.muted);
+
+  // ——— Управление: по расположению клавиш, поэтому русская раскладка не мешает ———
+  const held = new Set(), touch = { left: 0, right: 0, brake: 0 };
+  const keys = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown', 'Space'] };
+  const used = new Set(Object.values(keys).flat());
+  function release() { held.clear(); touch.left = touch.right = touch.brake = 0; }
+  addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state === 'play' && used.has(e.code)) { held.add(e.code); e.preventDefault(); return; }
+    if (e.repeat) return;
+    if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play' || state === 'pause') pause(); }
+    else if (e.code === 'KeyM') mute();
+    else if (e.code === 'KeyC') camera();
+    else if (e.code === 'KeyR' && state !== 'menu') start();
+  });
+  addEventListener('keyup', e => held.delete(e.code));
+  addEventListener('blur', () => { release(); if (state === 'play') pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pause(); });
+  function camera() { view.cam.mode = (view.cam.mode + 1) % 3; }
+  $('camBtn').onclick = camera;
+  if (matchMedia('(pointer: coarse)').matches) root.dataset.touch = '1';
+  addEventListener('touchstart', () => { root.dataset.touch = '1'; }, { passive: true });
+  for (const b of document.querySelectorAll('[data-hold]')) {
+    const k = b.dataset.hold;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = 1; });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { touch[k] = 0; });
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  }
+  function readInput() {
+    const on = n => keys[n].some(k => held.has(k)) ? 1 : 0, I = me.input;
+    I.steer = clamp(on('right') + touch.right - on('left') - touch.left, -1, 1);
+    I.brake = Math.max(on('brake'), touch.brake);
+    I.gas = I.brake ? 0 : root.dataset.touch ? 1 : on('gas');   // на телефоне газ всегда нажат
+  }
+
+  // ——— Табло ———
+  let popN = 0;
+  function pop(text, points, cls) {
+    const d = document.createElement('div'); d.className = 'pop ' + cls; d.textContent = text;
+    if (points) { const b = document.createElement('b'); b.textContent = '+' + num(points); d.append(b); }
+    $('pops').prepend(d); while ($('pops').children.length > 3) $('pops').lastChild.remove();
+    setTimeout(() => d.remove(), 1500); popN++;
+  }
+  function hint() {
+    const el = $('hint'); el.hidden = false;
+    clearTimeout(hint.t); hint.t = setTimeout(() => { el.hidden = true; }, 6500);
+  }
+  function drain() {
+    for (const e of world.events) {
+      if (state === 'menu') continue;
+      if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.combo); }
+      else if (e.type === 'hit') { sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
+      else if (e.type === 'wreck') { view.cam.shake = 1.5; overT = 0; }
+      else if (e.type === 'honk') sound.honk();
+    }
+    world.events.length = 0;
+  }
+  const shown = {};
+  const put = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
+  function hud() {
+    put('speed', String(Math.round(me.vs * KMH))); put('score', num(me.score)); put('dist', (me.s / 1000).toFixed(1).replace('.', ',') + ' км');
+    put('combo', me.combo > 1 ? '×' + me.combo : '');
+    $('comboBar').style.transform = `scaleX(${me.combo ? clamp(me.comboT / 4.5, 0, 1) : 0})`;
+    $('health').style.transform = `scaleX(${me.health / 100})`; $('health').dataset.low = me.health < 35 ? '1' : '';
+    $('wrong').hidden = !(me.wrongWay && state === 'play' && !me.wrecked);
+  }
+
+  // ——— Цикл ———
+  function advance(dt) {
+    acc += Math.min(dt, 0.1);
+    while (acc >= STEP) {
+      if (state === 'menu') { autopilot(world, me, 33); me.health = 100; } else readInput();
+      world.step(STEP); acc -= STEP;
+    }
+    drain();
+    if (state === 'play' && me.wrecked && (overT += dt) > 2.4) finish();
+  }
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (api.manual) return;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    tick(dt);
+  }
+  function tick(dt) {
+    if (state === 'pause') { view.render(world, me, acc / STEP, 0); return; }
+    advance(dt);
+    view.render(world, me, acc / STEP, dt, { menu: state === 'menu' });
+    if (state !== 'menu') hud();
+    sound.update(me, pick.weather, state === 'play');
+  }
+  const size = () => { view.resize(innerWidth, innerHeight); };
+  addEventListener('resize', size); size();
+  // Доступ для проверок из консоли
+  const api = window.game = { manual: false, tick, start, menu, pick, view, get world() { return world; }, get me() { return me; }, get state() { return state; }, held, build, refresh };
+  menu();
+  requestAnimationFrame(frame);
+  // Табло рисуется шрифтом с сервера: перерисовать, когда он загрузится
+  if (document.fonts) document.fonts.load('700 96px "Sofia Sans Condensed"', 'ДОЖДЬ').then(() => { view.key = ''; view.setScene(world.road, pick.weather, pick.time); }).catch(() => {});
+})();

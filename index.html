@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Шашки на трассе</title>
+<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" tabindex="-1" aria-label="Трасса"></canvas>
+
+<form id="menu">
+  <h1>Шашки</h1>
+  <fieldset><legend>Встречная полоса</legend><div class="row">
+    <label><input type="radio" name="mode" value="barrier" id="m-barrier"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2" /><path class="wall" d="M21 32V6h6v26z"/></svg>За ограждением</span></label>
+    <label><input type="radio" name="mode" value="open" id="m-open"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2M22 32V2M26 32V2"/></svg>Двойная сплошная</span></label>
+  </div></fieldset>
+  <fieldset><legend>Погода</legend><div class="row three">
+    <label><input type="radio" name="weather" value="clear" id="w-clear"><span><svg viewBox="0 0 48 32"><circle cx="24" cy="16" r="6"/><path d="M24 2v4M24 26v4M10 16h4M34 16h4M14 6l3 3M31 23l3 3M34 6l-3 3M17 23l-3 3"/></svg>Ясно</span></label>
+    <label><input type="radio" name="weather" value="rain" id="w-rain"><span><svg viewBox="0 0 48 32"><path d="M15 18a6 6 0 0 1 1-12 9 9 0 0 1 17 2 5 5 0 0 1 0 10zM18 23l-2 6M25 23l-2 6M32 23l-2 6"/></svg>Дождь</span></label>
+    <label><input type="radio" name="weather" value="snow" id="w-snow"><span><svg viewBox="0 0 48 32"><path d="M24 3v26M13 9.500l22 13M35 9.500l-22 13M20 5l4 4 4-4M20 27l4-4 4 4"/></svg>Снег</span></label>
+  </div></fieldset>
+  <fieldset><legend>Время</legend><div class="row">
+    <label><input type="radio" name="time" value="day" id="t-day"><span>День</span></label>
+    <label><input type="radio" name="time" value="night" id="t-night"><span>Ночь</span></label>
+  </div></fieldset>
+  <div class="grip"><span>Сцепление</span><i><b id="grip"></b></i></div>
+  <p id="note"></p>
+  <button id="go" class="main">Поехали</button>
+  <p id="best"></p>
+</form>
+
+<div id="hud" hidden>
+  <div class="tl"><div id="score">0</div><div id="dist">0 км</div></div>
+  <div class="tr"><button id="camBtn" type="button">Камера</button><button id="mute" type="button">Звук вкл.</button><button id="pauseBtn" type="button">Пауза</button></div>
+  <div class="mid"><div id="combo"></div><div class="bar"><i id="comboBar"></i></div><div id="pops" aria-live="off"></div></div>
+  <div id="wrong" hidden>Встречка: очки ×3</div>
+  <div id="hint" hidden><p class="desk"><kbd>W</kbd> газ <kbd>S</kbd> тормоз <kbd>A</kbd> <kbd>D</kbd> руль <kbd>C</kbd> камера <kbd>P</kbd> пауза</p><p class="mob">Газ нажимается сам. Рулите кнопками внизу.</p><p>Обгоняйте впритирку то слева, то справа: за каждую шашку очки удваиваются.</p></div>
+  <div class="dash"><div class="kmh"><span id="speed">0</span> км/ч</div><div class="hp"><span>Прочность</span><i><b id="health"></b></i></div></div>
+  <div class="pads"><button type="button" data-hold="left" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" data-hold="right" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button type="button" data-hold="brake" class="stop">Тормоз</button></div>
+</div>
+
+<div id="pause" class="sheet" hidden><h2>Пауза</h2><button id="resume" class="main" type="button">Продолжить</button><button id="restart" type="button">Заново</button><button id="toMenu" type="button">Сменить условия</button></div>
+<div id="over" class="sheet" hidden><h2 id="overTitle"></h2><div id="overScore"></div><p id="overBest"></p><dl id="overRows"></dl><button id="again" class="main" type="button">Ещё раз</button><button id="toMenu2" type="button">Сменить условия</button></div>
+<p id="fail" class="sheet" hidden></p>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="sim.js"></script>
+<script src="view.js"></script>
+<script src="audio.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
