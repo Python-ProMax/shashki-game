@@ -98,7 +98,7 @@
   $('menu').addEventListener('change', e => { pick[e.target.name] = e.target.value; if (!levelFits(pick.car, pick.level)) pick.level = 'hard'; store.set('pick', pick); build(false); refresh(); });
   $('menu').addEventListener('submit', e => { e.preventDefault(); start(); });
   $('again').onclick = start; $('toMenu').onclick = $('toMenu2').onclick = menu; $('resume').onclick = $('pauseBtn').onclick = pause; $('restart').onclick = start;
-  const muteUI = m => { $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'Звук выкл.' : 'Звук вкл.'; };
+  const muteUI = m => { $('mute').setAttribute('aria-pressed', m); $('mute').firstElementChild.textContent = m ? 'Звук выкл.' : 'Звук вкл.'; };
   $('creditsBtn').addEventListener('click', () => $('credits').showModal());
   function mute() { sound.mute(!sound.muted); store.set('mute', sound.muted); muteUI(sound.muted); }
   $('mute').onclick = mute;
@@ -127,7 +127,22 @@
   function camera() { view.cam.mode = (view.cam.mode + 1) % 3; }
   $('camBtn').onclick = camera;
   if (matchMedia('(pointer: coarse)').matches) root.dataset.touch = '1';
-  addEventListener('touchstart', () => { root.dataset.touch = '1'; }, { passive: true });
+  addEventListener('touchstart', () => { if (!root.dataset.touch) { root.dataset.touch = '1'; size(); } }, { passive: true });
+
+  // На весь экран. iPhone не даёт этого сайтам, там вместо него подсказка про значок на экране «Домой»
+  const fullEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const alone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (alone) root.dataset.full = '1';
+  const tip = () => { if (state === 'play') pause(); $('pause').hidden = true; $('fsTip').hidden = false; };
+  async function full() {
+    const go = root.requestFullscreen || root.webkitRequestFullscreen;
+    if (!go) return tip();
+    try { await go.call(root, { navigationUI: 'hide' }); } catch { return tip(); }
+    try { await screen.orientation.lock('landscape'); } catch { /* поворот останется за игроком */ }
+  }
+  for (const b of document.querySelectorAll('.full')) b.addEventListener('click', full);
+  $('fsOk').onclick = () => { $('fsTip').hidden = true; if (state === 'pause') $('pause').hidden = false; };
+  for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (fullEl() || alone) root.dataset.full = '1'; else delete root.dataset.full; });
   for (const b of document.querySelectorAll('[data-hold]')) {
     const k = b.dataset.hold;
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = 1; });
@@ -206,7 +221,15 @@
     if (state !== 'menu') hud();
     sound.update(me, pick.weather, state === 'play');
   }
-  const size = () => { view.resize(innerWidth, innerHeight); };
+  // Масштаб интерфейса под экран: раскладка нарисована для листа 1000×470 лёжа и 500×880 стоя, --z сжимает её до экрана.
+  // На компьютере крупнее обычного только на очень больших мониторах
+  function size() {
+    const w = innerWidth, h = innerHeight, fit = (a, b, lo, hi) => clamp(Math.min(w / a, h / b), lo, hi);
+    const form = !root.dataset.touch ? 'desk' : w > h ? 'land' : 'port';
+    root.dataset.form = form;
+    root.style.setProperty('--z', (form === 'land' ? fit(1000, 470, 0.58, 1.5) : form === 'port' ? fit(500, 880, 0.58, 1.5) : Math.max(1, h / 1100) * fit(1100, 700, 0.6, 1)).toFixed(3));
+    view.resize(w, h);
+  }
   addEventListener('resize', size); size();
   // Доступ для проверок из консоли
   const api = window.game = { manual: false, tick, start, menu, pick, view, get world() { return world; }, get me() { return me; }, get state() { return state; }, held, build, refresh };

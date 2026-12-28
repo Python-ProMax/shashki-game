@@ -50,13 +50,16 @@
   <p id="extra"></p>
   <button id="go" class="main">Поехали</button>
   <p id="best"></p>
+  <claude-share hidden><button class="quiet" type="button">Поделиться</button></claude-share>
   <button id="creditsBtn" class="quiet" type="button">Авторы звуков</button>
 </section>
 </form>
 
+<button id="fsMenu" class="full" type="button" aria-label="На весь экран"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span>На весь экран</span></button>
+
 <div id="hud" hidden>
   <div class="tl"><div id="score">0</div><div id="dist">0 км</div></div>
-  <div class="tr"><button id="camBtn" type="button">Камера</button><button id="mute" type="button">Звук вкл.</button><button id="pauseBtn" type="button">Пауза</button></div>
+  <div class="tr"><button class="fs full" type="button" aria-label="На весь экран"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="camBtn" type="button" aria-label="Камера"><span class="txt">Камера</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button><button id="mute" type="button" aria-label="Звук"><span class="txt">Звук вкл.</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="cross" d="m17 9 5 6M22 9l-5 6"/></svg></button><button id="pauseBtn" type="button" aria-label="Пауза"><span class="txt">Пауза</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <div class="mid"><div id="combo"></div><div class="bar"><i id="comboBar"></i></div><div id="pops" aria-live="off"></div></div>
   <div id="wrong" hidden>Встречка: очки ×3</div>
   <div id="still" hidden><b id="stillN">10</b><span>Не стой! Трасса живая</span></div>
@@ -66,6 +69,7 @@
   <div class="shift"><button type="button" data-shift="up" aria-label="Рычаг вверх"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg></button><button type="button" data-shift="left" aria-label="Рычаг влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" data-shift="right" aria-label="Рычаг вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button type="button" data-shift="down" aria-label="Рычаг вниз"><svg viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></svg></button></div>
 </div>
 
+<div id="fsTip" class="sheet tip" hidden><h2>На весь экран</h2><p>Safari на iPhone не разрешает сайтам убирать свои панели. Но игру можно поставить значком:</p><ol><li>Нажми «Поделиться» внизу Safari</li><li>Выбери «На экран „Домой“» и оставь включённым «Открывать как веб-приложение»</li><li>Запускай игру со значка</li></ol><button id="fsOk" class="main" type="button">Понятно</button></div>
 <div id="pause" class="sheet" hidden><h2>Пауза</h2><button id="resume" class="main" type="button">Продолжить</button><button id="restart" type="button">Заново</button><button id="toMenu" type="button">Сменить машину и условия</button></div>
 <div id="over" class="sheet" hidden><h2 id="overTitle"></h2><div id="overScore"></div><p id="overBest"></p><dl id="overRows"></dl><button id="again" class="main" type="button">Ещё раз</button><button id="toMenu2" type="button">Сменить машину и условия</button></div>
 <dialog id="credits"><h2>Авторы звуков</h2><p>Записи изменены: порезаны, выровнены и сжаты. Авторы с игрой не связаны.</p><ul>

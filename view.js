@@ -525,7 +525,7 @@
         cam.position.set(px + jx, 1.12 + jy + pull * 0.03, -0.9 + g * 0.12); cam.lookAt(px + Math.sin(yaw) * 30, 1.0 + g * 1.1, -31); fov += 4;
       } else {
         const far = C.mode === 1 ? 9.6 : 6.4, up = C.mode === 1 ? 3.9 : 2.35;
-        cam.position.set(mix(px, C.x, 0.9) + jx, up + jy - pull * 0.28, far - k * 0.5 + pull * 1.15 + Math.min(0, g) * 0.9); cam.lookAt(mix(px, C.x, 0.45) + p.vx * 0.05, 1.05 + pull * 0.12, -9);
+        cam.position.set(mix(px, C.x, 0.9) + jx, up + jy - pull * 0.28, far - k * 0.5 + pull * 1.15 + Math.min(0, g) * 0.9); cam.lookAt(mix(px, C.x, 0.45) + p.vx * 0.05, (tall ? 0.2 : 1.05) + pull * 0.12, -9);
       }
       C.roll = mix(C.roll, this.calm || opt.menu ? 0 : -p.vx * 0.0028, Math.min(1, dt * 5));
       cam.rotateZ(C.roll);
