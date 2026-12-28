@@ -73,10 +73,10 @@
   const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z);
 
   const CARS = {
+    // Модель целиком из Blender (hnx.js), здесь только размеры: у задних колёс свой радиус и своя колея
     hnx: {
-      hero: true, rim: 5, r: 0.35, base: 0.2, belt: 0.86, wheels: [1.42, -1.38], lamp: 0.62, tail: 0.78,
-      top: [[2.28, 0.34], [2.32, 0.52], [2.2, 0.68], [0.98, 0.9], [-1.62, 0.96], [-2.24, 0.98], [-2.32, 0.7], [-2.24, 0.34]],
-      glass: [[1.02, 0.86], [0.1, 1.31], [-0.62, 1.34], [-1.72, 0.94]], roof: [[0.16, 1.29], [-0.7, 1.325], [-0.62, 1.37], [0.08, 1.35]]
+      hero: true, model: true, r: 0.3, wheels: [1.3, -1.23], radii: [0.3, 0.314], track: [0.755, 0.765],
+      marks: [[2.135, 0.578, 1.12, 0.085], [-2.207, 0.86, -0.1, 0.075], [-2.213, 0.737, 0]]
     },
     mga: {
       hero: true, shell: true, rim: 5, rimColor: 0x747a7f, r: 0.35, base: 0.2, belt: 0.99, wheels: [1.37, -1.36], lamp: 0.72, tail: 0.86, flare: 0.045, sweep: [0.24, 0.13],
@@ -267,6 +267,21 @@
     }
   }
 
+  // Деталь из Blender: материалы модели раскладываются по материалам игры
+  const SKIN = { black: 0x0b0c0d, trim: 0x17191b, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f };
+  function modelGeo(part) {
+    const raw = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
+    const out = { paint: [], glass: [], trim: [], head: [], tail: [] };
+    for (const [name, d] of Object.entries(window.ShashkiHNX[part])) {
+      const p = raw(d.p, Int16Array), n = raw(d.n, Int8Array), I = raw(d.i, Uint16Array), P = new Float32Array(I.length * 3), N = new Float32Array(I.length * 3);
+      for (let i = 0; i < I.length; i++) for (let k = 0; k < 3; k++) { P[i * 3 + k] = p[I[i] * 3 + k] / 5000; N[i * 3 + k] = n[I[i] * 3 + k] / 100; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+      out[out[name] ? name : 'trim'].push([g, SKIN[name]]);
+    }
+    for (const k in out) out[k] = merge(out[k].length ? out[k] : [[new THREE.BoxGeometry(0.001, 0.001, 0.001)]]);
+    return out;
+  }
+
   const geoCache = {};
   function carGeo(type) {
     if (geoCache[type]) return geoCache[type];
@@ -277,6 +292,7 @@
       trim.push([new THREE.CylinderGeometry(r * 0.64, r * 0.64, w + 0.03, 12).rotateZ(Math.PI / 2).translate(x, r, z), rim]);
       trim.push([new THREE.CylinderGeometry(r * 0.2, r * 0.2, w + 0.05, 8).rotateZ(Math.PI / 2).translate(x, r, z), black]);
     };
+    if (S && S.model) return geoCache[type] = modelGeo('body');
     if (S && S.shell) shell(type, S, T, { paint, glass, trim, head, tail });
     else if (S) {
       const half = T.l / 2, h = T.h - S.belt;
@@ -674,7 +690,7 @@
     setHero(car) {
       const now = this.heroes[car] || (this.heroes[car] = this.buildHero(car));
       this.hero.clear(); this.hero.add(now.group);
-      this.heroBody = now.body; this.heroWheels = now.wheels; this.heroT = TYPES[car]; this.heroR = CARS[car].r;
+      this.heroBody = now.body; this.heroWheels = now.wheels; this.heroT = TYPES[car]; this.heroR = CARS[car].r; this.heroLamps = now.lamps;
     }
 
     buildHero(car) {
@@ -688,17 +704,32 @@
       };
       // Наклон таблички берётся из профиля кузова в этой точке
       const seat = (a, b, k) => ({ z: -(a[0] + (b[0] - a[0]) * k), y: a[1] + (b[1] - a[1]) * k, tilt: Math.atan2(Math.abs(a[0] - b[0]), Math.abs(b[1] - a[1])) });
-      const P = S.top, badge = badgeTexture(info), nose = seat(P[1], P[2], 0.45), rear = seat(P[P.length - 2], P[P.length - 3], 0.62);
+      const badge = badgeTexture(info);
       if (S.marks) {
         const [f, r, n] = S.marks;
         plate(badge, f[3] * 1.25, f[3], f[1], -f[0] - 0.02, f[2], false); plate(badge, r[3] * 1.25, r[3], r[1], -r[0] + 0.016, r[2], true);
         plate(nameTexture(info.name), 0.5, 0.094, n[1], -n[0] + 0.016, n[2], true);
       } else {
+        const P = S.top, nose = seat(P[1], P[2], 0.45), rear = seat(P[P.length - 2], P[P.length - 3], 0.62);
         plate(badge, 0.2, 0.16, nose.y, nose.z - 0.02, nose.tilt, false);
         plate(badge, 0.17, 0.136, rear.y, rear.z + 0.02, rear.tilt, true);
         plate(nameTexture(info.name), 0.52, 0.0975, S.tail - 0.115, half + 0.012, 0, true);
       }
       group.add(body);
+      if (S.model) {
+        // Подъёмные фары: днём спрятаны в капоте, ночью и в дождь подняты
+        const G = modelGeo('popup'), lamps = new THREE.Group(), M = this.mats(), wheels = [];
+        for (const [g, m] of [[G.paint, body.userData.body.material], [G.trim, M.trim], [G.head, M.headOn]]) lamps.add(new THREE.Mesh(g, m));
+        body.add(lamps);
+        S.wheels.forEach((z, k) => {
+          const geo = modelGeo(k ? 'wheelR' : 'wheelF').trim, flip = geo.clone().rotateY(Math.PI);
+          for (const x of [-1, 1]) {
+            const w = new THREE.Mesh(x > 0 ? geo : flip, M.trim); w.castShadow = true; w.rotation.order = 'YXZ';
+            w.position.set(x * S.track[k], S.radii[k], -z); w.userData.front = !k; group.add(w); wheels.push(w);
+          }
+        });
+        return { group, body, wheels, lamps };
+      }
       const parts = [[new THREE.CylinderGeometry(S.r, S.r, 0.25, 26).rotateZ(Math.PI / 2), 0x111214], [new THREE.CylinderGeometry(S.r * 0.7, S.r * 0.7, 0.2, 20).rotateZ(Math.PI / 2), 0x1b1d1f]];
       for (let i = 0; i < S.rim; i++) parts.push([new THREE.BoxGeometry(0.27, S.shell ? 0.052 : S.rim > 6 ? 0.045 : 0.07, S.r * 1.36).rotateX(i * Math.PI / S.rim), S.rimColor || 0xc9ced2]);
       const geo = merge(parts), wheels = [];
@@ -888,6 +919,7 @@
       this.spinA = (this.spinA || 0) - v * dt / this.heroR; this.spinB = (this.spinB || 0) - (v + p.wheel) * dt / this.heroR;
       for (const w of this.heroWheels) { w.rotation.x = w.userData.front && p.car.drive === 'rear' ? this.spinA : this.spinB; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
       const stop = p.input.brake > 0.1 || p.wrecked;
+      if (this.heroLamps) this.heroLamps.visible = lights;
       this.heroBody.userData.head.material = lights ? M.headOn : M.headOff;
       this.heroBody.userData.tail.material = stop ? M.tailStop : lights ? M.tailOn : M.tailOff;
       const cs = Math.cos(yaw), sn = Math.sin(yaw), local = (lx, lz) => [px + lx * cs - lz * sn, lx * sn + lz * cs];
