@@ -1,17 +1,24 @@
 // Меню, управление, игровой цикл и табло.
 (function () {
-  const { World, WEATHER, KMH, autopilot, clamp } = Shashki;
+  const { World, WEATHER, GARAGE, levelFits, KMH, autopilot, clamp } = Shashki;
   const $ = id => document.getElementById(id), root = document.documentElement;
   const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('shashki.' + k)) || d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('shashki.' + k, JSON.stringify(v)); } catch { /* хранилище недоступно */ } } };
   const num = n => Math.round(n).toLocaleString('ru-RU');
 
-  const pick = Object.assign({ mode: 'barrier', weather: 'clear', time: 'day' }, store.get('pick', {}));
+  const pick = Object.assign({ mode: 'barrier', weather: 'clear', time: 'day', level: 'medium', car: 'hnx' }, store.get('pick', {}));
   let best = store.get('best', {});
-  const key = () => [pick.mode, pick.weather, pick.time].join('-');
+  const key = () => [pick.mode, pick.weather, pick.time, pick.level, pick.car].join('-');
   const NOTES = {
     clear: 'Сухой асфальт. Машина держит дорогу и сразу слушается руля.',
     rain: 'Мокро. Машину сносит в поворотах, тормозной путь в полтора раза длиннее.',
     snow: 'Гололёд. Корму водит, тормозной путь больше чем вдвое длиннее. Рулите заранее.'
+  };
+
+  const LEVEL_NOTES = {
+    easy: 'Коробка переключается сама. Машин на дороге меньше, удары слабее.',
+    medium: 'Коробка переключается сама. Обычный поток, очки ×1,5.',
+    hard: { manual: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', robot: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', auto: 'Автомат переключается сам. Поток плотный, очки ×2.' },
+    hardcore: 'Одно касание машины, и заезд окончен. Рычаг водите стрелками, как в настоящей механике. Очки ×3.'
   };
 
   let view;
@@ -25,14 +32,17 @@
   }
 
   let world, me, state = 'menu', last = 0, acc = 0, overT = 0, seed = Date.now() % 1e9;
-  const STEP = 1 / 120;
+  const STEP = 1 / 120, dash = new ShashkiDash($('dial'), $('gate'));
 
   function build(playing) {
-    world = new World({ mode: pick.mode, weather: pick.weather, seed: seed++ });
+    world = new World({ mode: pick.mode, weather: pick.weather, level: playing ? pick.level : 'medium', seed: seed++ });
     view.clearCars();
     view.setScene(world.road, pick.weather, pick.time);
-    me = world.addPlayer(1);
-    view.lastV = undefined; view.cam.x = me.x; view.cam.shake = 0; acc = 0;
+    me = world.addPlayer(1, pick.car);
+    if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = 3; }
+    view.setHero(pick.car); sound.setCar(pick.car); dash.set(me);
+    root.dataset.stick = me.stick; root.dataset.once = world.level.once ? '1' : '';
+    view.lastV = undefined; view.cam.x = me.x; view.cam.shake = view.cam.kick = view.cam.g = 0; acc = 0;
     if (playing) $('pops').textContent = '';
   }
 
@@ -51,27 +61,36 @@
   function finish() {
     const score = Math.round(me.score), old = best[key()] || 0, record = score > old;
     if (record) { best[key()] = score; store.set('best', best); }
-    $('overTitle').textContent = record ? 'Новый рекорд' : 'Машина разбита';
+    $('overTitle').textContent = record ? 'Новый рекорд' : world.level.once ? 'Касание' : 'Машина разбита';
     $('overScore').textContent = num(score);
     $('overBest').textContent = record ? (old ? `Прошлый рекорд: ${num(old)}` : 'Первый результат в этих условиях') : `Рекорд в этих условиях: ${num(old)}`;
-    const rows = [['Дистанция', (me.s / 1000).toFixed(1).replace('.', ',') + ' км'], ['Максимальная скорость', num(me.topSpeed * KMH) + ' км/ч'], ['Обогнал машин', num(me.passes)], ['Впритирку', num(me.tight)], ['Шашек', num(me.weaves)], ['Лучшая серия', '×' + me.topCombo]];
+    const rows = [['Машина', ShashkiCars[pick.car].name], ['Дистанция', (me.s / 1000).toFixed(1).replace('.', ',') + ' км'], ['Максимальная скорость', num(me.topSpeed * KMH) + ' км/ч'], ['Обогнал машин', num(me.passes)], ['Впритирку', num(me.tight)], ['Шашек', num(me.weaves)], ['Лучшая серия', '×' + me.topCombo]];
     if (pick.mode === 'open') rows.push(['По встречке', num(me.oncomingM) + ' м']);
-    $('overRows').replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+    list($('overRows'), rows);
     setState('over'); $('again').focus({ preventScroll: true });
   }
 
+  const list = (dl, rows) => dl.replaceChildren(...rows.flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = b; return [t, d]; }));
+
   // ——— Меню ———
   function refresh() {
-    for (const i of document.querySelectorAll('#menu input')) i.checked = pick[i.name] === i.value;
+    for (const i of document.querySelectorAll('#menu input')) { i.checked = pick[i.name] === i.value; if (i.name === 'level') i.disabled = !levelFits(pick.car, i.value); }
+    const car = ShashkiCars[pick.car], box = GARAGE[pick.car].box, level = LEVEL_NOTES[pick.level];
+    $('levelNote').textContent = (level[box] || level) + (box === 'manual' ? '' : ' Хардкор доступен только на механике.');
+    $('badge').querySelector('.frame').setAttribute('d', car.frame); $('badge').querySelector('.mark').setAttribute('d', car.sign);
+    $('carName').textContent = car.name; $('about').textContent = car.about; $('extra').textContent = car.extra;
+    $('handling').style.width = car.score * 10 + '%'; $('handlingWord').textContent = car.handling;
+    list($('spec'), [['Мощность', car.power], ['Момент', car.torque], ['Мотор', car.engine], ['Коробка', car.box], ['Привод', car.drive], ['До 100 км/ч', car.sprint], ['Максимум', car.top]]);
     $('note').textContent = NOTES[pick.weather];
     $('grip').style.width = WEATHER[pick.weather].grip * 100 + '%';
     const b = best[key()];
     $('best').textContent = b ? `Рекорд в этих условиях: ${num(b)}` : 'В этих условиях рекорда ещё нет';
   }
-  $('menu').addEventListener('change', e => { pick[e.target.name] = e.target.value; store.set('pick', pick); build(false); refresh(); });
+  $('menu').addEventListener('change', e => { pick[e.target.name] = e.target.value; if (!levelFits(pick.car, pick.level)) pick.level = 'hard'; store.set('pick', pick); build(false); refresh(); });
   $('menu').addEventListener('submit', e => { e.preventDefault(); start(); });
   $('again').onclick = start; $('toMenu').onclick = $('toMenu2').onclick = menu; $('resume').onclick = $('pauseBtn').onclick = pause; $('restart').onclick = start;
   const muteUI = m => { $('mute').setAttribute('aria-pressed', m); $('mute').textContent = m ? 'Звук выкл.' : 'Звук вкл.'; };
+  $('creditsBtn').addEventListener('click', () => $('credits').showModal());
   function mute() { sound.mute(!sound.muted); store.set('mute', sound.muted); muteUI(sound.muted); }
   $('mute').onclick = mute;
   sound.muted = store.get('mute', false); muteUI(sound.muted);
@@ -79,10 +98,13 @@
   // ——— Управление: по расположению клавиш, поэтому русская раскладка не мешает ———
   const held = new Set(), touch = { left: 0, right: 0, brake: 0 };
   const keys = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown', 'Space'] };
-  const used = new Set(Object.values(keys).flat());
+  const used = new Set(Object.values(keys).flat()), stickKeys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+  // Когда коробку переключает игрок, стрелки двигают рычаг, а машина управляется только WASD.
+  const byHand = () => me.stick !== 'auto';
   function release() { held.clear(); touch.left = touch.right = touch.brake = 0; }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (state === 'play' && byHand() && stickKeys[e.code]) { if (!e.repeat) world.shift(me, stickKeys[e.code]); e.preventDefault(); return; }
     if (state === 'play' && used.has(e.code)) { held.add(e.code); e.preventDefault(); return; }
     if (e.repeat) return;
     if (e.code === 'KeyP' || e.code === 'Escape') { if (state === 'play' || state === 'pause') pause(); }
@@ -103,6 +125,7 @@
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { touch[k] = 0; });
     b.addEventListener('contextmenu', e => e.preventDefault());
   }
+  for (const b of document.querySelectorAll('[data-shift]')) { b.addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play') world.shift(me, b.dataset.shift); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
   function readInput() {
     const on = n => keys[n].some(k => held.has(k)) ? 1 : 0, I = me.input;
     I.steer = clamp(on('right') + touch.right - on('left') - touch.left, -1, 1);
@@ -120,22 +143,27 @@
   }
   function hint() {
     const el = $('hint'); el.hidden = false;
-    clearTimeout(hint.t); hint.t = setTimeout(() => { el.hidden = true; }, 6500);
+    $('stickHint').textContent = me.stick === 'gate' ? 'Рычаг стрелками, по схеме справа. Из 1 во 2: ↓. Из 2 в 3: → ↑. Из 3 во 2: ← ↓.' : me.stick === 'line' ? 'Передачи стрелками: ↑ выше, ↓ ниже.' : '';
+    clearTimeout(hint.t); hint.t = setTimeout(() => { el.hidden = true; }, me.stick === 'gate' ? 11000 : 6500);
   }
   function drain() {
     for (const e of world.events) {
       if (state === 'menu') continue;
-      if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.combo); }
+      if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.side); if (e.close && e.kind !== 'oncoming' && Math.random() < 0.4) sound.honk(e.side * -0.5, 0.55, 0.25); }
       else if (e.type === 'hit') { sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
       else if (e.type === 'wreck') { view.cam.shake = 1.5; overT = 0; }
-      else if (e.type === 'honk') sound.honk();
+      else if (e.type === 'honk') { const c = world.cars.find(q => q.id === e.id); sound.honk(c ? clamp((c.x - me.x) / 6, -0.8, 0.8) : 0, clamp(1.15 - e.d / 170, 0.3, 1), 0, true); }
+      else if (e.type === 'shift') { sound.shift(e.up); view.cam.g *= 0.35; }
+      else if (e.type === 'neutral') sound.shift(false);
+      else if (e.type === 'grind') sound.grind();
+      else if (e.type === 'vtec') { view.cam.kick = 1; sound.cam(); }
     }
     world.events.length = 0;
   }
   const shown = {};
   const put = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
   function hud() {
-    put('speed', String(Math.round(me.vs * KMH))); put('score', num(me.score)); put('dist', (me.s / 1000).toFixed(1).replace('.', ',') + ' км');
+    dash.update(me, KMH); put('score', num(me.score)); put('dist', (me.s / 1000).toFixed(1).replace('.', ',') + ' км');
     put('combo', me.combo > 1 ? '×' + me.combo : '');
     $('comboBar').style.transform = `scaleX(${me.combo ? clamp(me.comboT / 4.5, 0, 1) : 0})`;
     $('health').style.transform = `scaleX(${me.health / 100})`; $('health').dataset.low = me.health < 35 ? '1' : '';

@@ -73,10 +73,20 @@
   const box = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z);
 
   const CARS = {
-    player: {
-      r: 0.35, base: 0.2, belt: 0.86, wheels: [1.42, -1.38], lamp: 0.62, tail: 0.78,
+    hnx: {
+      hero: true, rim: 5, wing: 'bar', r: 0.35, base: 0.2, belt: 0.86, wheels: [1.42, -1.38], lamp: 0.62, tail: 0.78,
       top: [[2.28, 0.34], [2.32, 0.52], [2.2, 0.68], [0.98, 0.9], [-1.62, 0.96], [-2.24, 0.98], [-2.32, 0.7], [-2.24, 0.34]],
       glass: [[1.02, 0.86], [0.1, 1.31], [-0.62, 1.34], [-1.72, 0.94]], roof: [[0.16, 1.29], [-0.7, 1.325], [-0.62, 1.37], [0.08, 1.35]]
+    },
+    bars: {
+      hero: true, rim: 7, wing: 'high', r: 0.36, base: 0.18, belt: 0.86, wheels: [1.32, -1.3], lamp: 0.66, tail: 0.76,
+      top: [[2.16, 0.32], [2.22, 0.5], [2.08, 0.7], [1.5, 0.86], [0.95, 0.9], [-1.25, 0.96], [-2.02, 0.88], [-2.22, 0.66], [-2.15, 0.32]],
+      glass: [[1.02, 0.86], [0.24, 1.25], [-0.46, 1.28], [-1.78, 0.9]], roof: [[0.3, 1.23], [-0.56, 1.265], [-0.5, 1.31], [0.22, 1.29]]
+    },
+    grom: {
+      hero: true, rim: 10, wing: 'lip', r: 0.37, base: 0.2, belt: 0.93, wheels: [1.52, -1.4], lamp: 0.7, tail: 0.84,
+      top: [[2.36, 0.34], [2.4, 0.6], [2.3, 0.84], [0.72, 0.97], [-1.7, 1.02], [-2.32, 1.02], [-2.4, 0.74], [-2.34, 0.34]],
+      glass: [[0.76, 0.93], [0.04, 1.33], [-0.8, 1.36], [-1.78, 1.0]], roof: [[0.1, 1.31], [-0.9, 1.345], [-0.82, 1.39], [0.02, 1.37]]
     },
     sedan: {
       r: 0.33, base: 0.24, belt: 0.92, wheels: [1.4, -1.35], lamp: 0.68, tail: 0.82,
@@ -127,7 +137,7 @@
       sh.lineTo(S.top[0][0] - 0.1, S.base);
       for (const p of S.top) sh.lineTo(p[0], p[1]);
       paint.push([bend(side(sh, T.w, 0.07))]);
-      trim.push([box(T.w - 0.42, 0.5, T.l - 0.5, 0, S.base + 0.32, 0), black]);
+      trim.push([S.hero ? box(T.w - 0.42, 0.38, T.l - 1, 0, S.base + 0.25, 0) : box(T.w - 0.42, 0.5, T.l - 0.5, 0, S.base + 0.32, 0), black]);
       if (S.glass) {
         glass.push([bend(side(S.glass, T.w - 0.16, 0.05))]);
         paint.push([bend(side(S.roof, T.w - 0.14, 0.025))]);
@@ -146,24 +156,30 @@
         glass.push([box(T.w - 0.5, 0.6, 0.03, 0, 1.78, half)]);
       }
       for (const z of S.wheels) for (const x of [-1, 1])
-        if (type !== 'player') wheel(x * (T.w / 2 - 0.13), -z, S.r, 0.23);
-      const wide = type === 'player' ? 0.46 : 0.4;
+        if (!S.hero) wheel(x * (T.w / 2 - 0.13), -z, S.r, 0.23);
+      const wide = S.hero ? 0.46 : 0.4;
       for (const x of [-1, 1]) {
         head.push([box(wide, 0.11, 0.16, x * (T.w / 2 - 0.36), S.lamp, -half + 0.12)]);
         const tall = type === 'van' ? 0.42 : type === 'suv' || type === 'hatch' ? 0.24 : 0.13;
         tail.push([box(type === 'van' ? 0.14 : wide, tall, 0.1, x * (T.w / 2 - (type === 'van' ? 0.18 : 0.34)), S.tail, half - 0.045)]);
       }
-      if (type === 'player') {
-        tail.push([box(1.1, 0.035, 0.06, 0, S.tail + 0.03, half - 0.03)]);
-        trim.push([box(1.5, 0.035, 0.26, 0, 1.13, half - 0.24), black]);
-        for (const x of [-1, 1]) {
-          trim.push([box(0.04, 0.17, 0.16, x * 0.55, 1.04, half - 0.24), black]);
-          trim.push([new THREE.CylinderGeometry(0.055, 0.055, 0.12, 12).rotateX(Math.PI / 2).translate(x * 0.6, 0.31, half - 0.02), 0xb8bcc0]);
+      if (S.hero) {
+        const y = S.top.reduce((m, q) => Math.max(m, q[1]), 0);
+        if (type !== 'grom') tail.push([box(1.1, 0.035, 0.06, 0, S.tail + 0.03, half - 0.03)]);
+        if (S.wing === 'lip') paint.push([box(1.5, 0.05, 0.2, 0, y + 0.02, half - 0.16)]);
+        else {
+          const h = S.wing === 'high' ? 0.27 : 0.15, w = S.wing === 'high' ? 1.62 : 1.5;
+          trim.push([box(w, 0.035, 0.26, 0, y + h, half - 0.24), black]);
+          for (const x of [-1, 1]) trim.push([box(0.04, h + 0.02, 0.16, x * 0.55, y + h / 2 - 0.02, half - 0.26), black]);
+          if (S.wing === 'high') for (const x of [-1, 1]) trim.push([box(0.03, 0.14, 0.3, x * w / 2, y + h - 0.02, half - 0.24), black]);
         }
+        for (const x of type === 'grom' ? [-0.72, -0.56, 0.56, 0.72] : type === 'bars' ? [-0.14, 0.14] : [-0.6, 0.6])
+          trim.push([new THREE.CylinderGeometry(0.055, 0.055, 0.12, 12).rotateX(Math.PI / 2).translate(x, 0.31, half - 0.02), 0xb8bcc0]);
+        if (type === 'grom') trim.push([box(0.62, 0.09, 0.7, 0, 0.92, -1.45), black]);
         trim.push([box(1.3, 0.2, 0.06, 0, 0.34, half - 0.04), black]);
       }
       trim.push([box(T.w * 0.56, 0.15, 0.05, 0, S.lamp - 0.18, -half + 0.03), black]);
-      trim.push([box(0.52, 0.115, 0.03, 0, type === 'player' ? 0.56 : S.tail - 0.22, half + 0.005), 0xe9ebea]);
+      trim.push([box(0.52, 0.115, 0.03, 0, S.hero ? S.tail - 0.24 : S.tail - 0.22, half + 0.005), 0xe9ebea]);
       trim.push([box(0.52, 0.115, 0.03, 0, 0.42, -half - 0.005), 0xe9ebea]);
     } else if (type === 'truck') {
       paint.push([crease(side([[6.4, 0.6], [6.5, 1.5], [6.25, 2.9], [5.7, 3.35], [4.3, 3.45], [4.3, 0.6]], 2.42, 0.09), 38)]);
@@ -247,6 +263,18 @@
     });
   }
 
+  // Шильдик и название модели: те же контуры, что и в меню
+  const badgeTexture = info => canvas(200, 160, c => {
+    const g = c.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, '#fbfcfd'); g.addColorStop(0.5, '#a9b1b8'); g.addColorStop(1, '#e8ecef');
+    c.scale(2, 2); c.lineWidth = 6; c.lineJoin = 'round';
+    const frame = new Path2D(info.frame); c.fillStyle = '#14171a'; c.fill(frame);
+    c.strokeStyle = c.fillStyle = g; c.stroke(frame); c.fill(new Path2D(info.sign));
+  });
+  const nameTexture = text => canvas(512, 96, (c, w, h) => {
+    c.fillStyle = '#e9edf0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 88px "Sofia Sans Condensed", "Arial Narrow", sans-serif';
+    c.fillText(text.split('').join('\u2009'), w / 2, h / 2 + 4, w - 10);
+  });
+
   const radial = () => canvas(64, 64, (c, w) => {
     const g = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
     g.addColorStop(0, '#fff'); g.addColorStop(0.35, '#777'); g.addColorStop(1, '#000');
@@ -275,7 +303,7 @@
       this.ratio = Math.min(2, window.devicePixelRatio || 1);
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2200);
-      this.cam = { x: 5, shake: 0, mode: 0, roll: 0 };
+      this.cam = { x: 5, shake: 0, mode: 0, roll: 0, g: 0, kick: 0 };
       this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.pmrem = new THREE.PMREMGenerator(this.renderer);
       this.glowTex = radial();
@@ -407,7 +435,7 @@
         const g = new THREE.BufferGeometry(), p = [], e = [], R = Shashki.rng(5);
         for (let i = 0; i < N; i++) { const a = [R(), R(), R()]; p.push(...a); e.push(0); if (streak) { p.push(...a); e.push(1); } }
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('end', new THREE.Float32BufferAttribute(e, 1));
-        const u = { off: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, box: { value: new THREE.Vector3(44, 20, 60) }, scale: this.glowU.scale };
+        const u = { off: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, box: { value: new THREE.Vector3(44, 20, 60) }, scale: this.glowU.scale, gain: { value: 1 } };
         const m = new THREE.ShaderMaterial({
           uniforms: u, transparent: true, depthWrite: false,
           vertexShader: `attribute float end;uniform vec3 off,vel,box;uniform float scale;varying float a;
@@ -416,12 +444,12 @@
             vec4 m=viewMatrix*vec4(p+vec3(cameraPosition.x,0.,cameraPosition.z),1.);
             a=${streak ? '(1.-end)*.5+.12' : '.95'}*smoothstep(0.,3.,-m.z)*smoothstep(58.,30.,-m.z);
             gl_Position=projectionMatrix*m;gl_PointSize=clamp(.11*scale/-m.z,1.,14.);}`,
-          fragmentShader: `uniform vec3 col;varying float a;void main(){float k=a;${streak ? 'k*=.55;' : 'k*=smoothstep(.5,.15,length(gl_PointCoord-.5));'}gl_FragColor=vec4(col,k);}`
+          fragmentShader: `uniform vec3 col;uniform float gain;varying float a;void main(){float k=a*gain;${streak ? 'k*=.55;' : 'k*=smoothstep(.5,.15,length(gl_PointCoord-.5));'}gl_FragColor=vec4(col,k);}`
         });
         const o = streak ? new THREE.LineSegments(g, m) : new THREE.Points(g, m);
         o.frustumCulled = false; o.renderOrder = 4; o.visible = false; this.scene.add(o); return o;
       };
-      this.rain = make(5200, true); this.snow = make(5200, false);
+      this.rain = make(5200, true); this.snow = make(5200, false); this.air = make(420, true); this.air.material.uniforms.box.value.set(22, 7, 60);
     }
 
     paint(color) {
@@ -445,18 +473,36 @@
       return g;
     }
 
-    makePlayer() {
-      const g = this.hero = new THREE.Group(), body = this.heroBody = this.buildCar('player', 0xd3190f), S = CARS.player, T = TYPES.player;
-      body.userData.body.material = new THREE.MeshPhysicalMaterial({ color: 0xd3190f, metalness: 0.25, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06, vertexColors: true });
-      g.add(body); this.heroWheels = [];
+    makePlayer() { this.hero = new THREE.Group(); this.scene.add(this.hero); this.heroes = {}; this.setHero('hnx'); }
+
+    setHero(car) {
+      const now = this.heroes[car] || (this.heroes[car] = this.buildHero(car));
+      this.hero.clear(); this.hero.add(now.group);
+      this.heroBody = now.body; this.heroWheels = now.wheels; this.heroT = TYPES[car]; this.heroR = CARS[car].r;
+    }
+
+    buildHero(car) {
+      const group = new THREE.Group(), info = ShashkiCars[car], body = this.buildCar(car, info.color), S = CARS[car], T = TYPES[car], half = T.l / 2;
+      body.userData.body.material = new THREE.MeshPhysicalMaterial({ color: info.color, metalness: 0.25, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06, vertexColors: true });
+      const plate = (map, w, h, y, z, tilt, back) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map, transparent: true, metalness: 0.1, roughness: 0.35 }));
+        m.rotation.order = 'YXZ'; m.position.set(0, y, z); m.rotation.set(-tilt, back ? 0 : Math.PI, 0); body.add(m);
+      };
+      // Наклон таблички берётся из профиля кузова в этой точке
+      const seat = (a, b, k) => ({ z: -(a[0] + (b[0] - a[0]) * k), y: a[1] + (b[1] - a[1]) * k, tilt: Math.atan2(Math.abs(a[0] - b[0]), Math.abs(b[1] - a[1])) });
+      const P = S.top, badge = badgeTexture(info), nose = seat(P[1], P[2], 0.45), rear = seat(P[P.length - 2], P[P.length - 3], 0.62);
+      plate(badge, 0.2, 0.16, nose.y, nose.z - 0.02, nose.tilt, false);
+      plate(badge, 0.17, 0.136, rear.y, rear.z + 0.02, rear.tilt, true);
+      plate(nameTexture(info.name), 0.52, 0.0975, S.tail - 0.115, half + 0.012, 0, true);
+      group.add(body);
       const parts = [[new THREE.CylinderGeometry(S.r, S.r, 0.25, 26).rotateZ(Math.PI / 2), 0x111214], [new THREE.CylinderGeometry(S.r * 0.7, S.r * 0.7, 0.2, 20).rotateZ(Math.PI / 2), 0x1b1d1f]];
-      for (let i = 0; i < 5; i++) parts.push([new THREE.BoxGeometry(0.27, 0.07, S.r * 1.36).rotateX(i * Math.PI / 5), 0xc9ced2]);
-      const geo = merge(parts);
+      for (let i = 0; i < S.rim; i++) parts.push([new THREE.BoxGeometry(0.27, S.rim > 6 ? 0.045 : 0.07, S.r * 1.36).rotateX(i * Math.PI / S.rim), car === 'bars' ? 0x2a2d30 : 0xc9ced2]);
+      const geo = merge(parts), wheels = [];
       for (const z of S.wheels) for (const x of [-1, 1]) {
         const w = new THREE.Mesh(geo, this.mats().trim); w.castShadow = true; w.rotation.order = 'YXZ';
-        w.position.set(x * (T.w / 2 - 0.14), S.r, -z); w.userData.front = z > 0; g.add(w); this.heroWheels.push(w);
+        w.position.set(x * (T.w / 2 - 0.14), S.r, -z); w.userData.front = z > 0; group.add(w); wheels.push(w);
       }
-      this.scene.add(g);
+      return { group, body, wheels };
     }
 
     // Собирает дорогу и обочины под выбранные режим, погоду и время суток.
@@ -602,18 +648,18 @@
 
       // Игрок
       const H = this.hero, acc = (p.vs - (this.lastV === undefined ? p.vs : this.lastV)) / Math.max(dt, 0.001); this.lastV = p.vs;
-      this.pitch = mix(this.pitch || 0, clamp(acc * 0.0035, -0.045, 0.03), Math.min(1, dt * 6));
+      this.pitch = mix(this.pitch || 0, clamp(acc * 0.0045, -0.05, 0.05), Math.min(1, dt * 6));
       this.roll = mix(this.roll || 0, clamp(p.steer * 0.045 * Math.min(1, v / 20), -0.05, 0.05), Math.min(1, dt * 7));
       H.position.set(px, 0, 0); H.rotation.y = -yaw * (p.wrecked ? 1 : 1.15);
       this.heroBody.rotation.set(this.pitch, 0, this.roll);
-      this.spinA = (this.spinA || 0) - v * dt / 0.35;
+      this.spinA = (this.spinA || 0) - v * dt / this.heroR;
       for (const w of this.heroWheels) { w.rotation.x = this.spinA; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
       const stop = p.input.brake > 0.1 || p.wrecked;
       this.heroBody.userData.head.material = lights ? M.headOn : M.headOff;
       this.heroBody.userData.tail.material = stop ? M.tailStop : lights ? M.tailOn : M.tailOff;
       const cs = Math.cos(yaw), sn = Math.sin(yaw), local = (lx, lz) => [px + lx * cs - lz * sn, lx * sn + lz * cs];
       for (const x of [-0.62, 0.62]) {
-        const [gx, gz] = local(x, 2.35);
+        const [gx, gz] = local(x, this.heroT.l / 2 + 0.03);
         if (lights || stop) this.addGlow(gx, 0.78, gz, stop ? 1.3 : 0.55, 0.06, 0.04, stop ? 1.5 : 0.8);
         if (lights && (wet || snow)) this.addDecal(gx, gz + 1.6, 0.7, 5, (stop ? 0.5 : 0.2) * (wet ? 1 : 0.4) * (night ? 1 : 0.35), 0.01, 0.01);
       }
@@ -673,6 +719,7 @@
       if (p.wrecked && Math.random() < dt * 28) this.puff(px + (Math.random() - 0.5), ps + 1.6, 0.9, 0, v, 1.8, 1.5, 1.8, 0.45, 0.16);
       this.updatePuffs(ps, dt, night);
 
+      this.hemi.intensity = this.look.hemi * (opt.menu && night ? 4 : 1);   // ночью в меню машину надо разглядеть
       this.follow(p, px, yaw, v, dt, opt);
       this.sky.position.copy(this.camera.position); this.hills.forEach(h => h.position.set(this.camera.position.x, 0, this.camera.position.z));
       this.skyU.t.value = t;
@@ -684,6 +731,14 @@
         u.vel.value.set(wind, -down, v);
         const o = u.off.value, b = u.box.value;
         o.set((o.x + wind * dt) % b.x, ((o.y - down * dt) % b.y + b.y) % b.y, (o.z + v * dt) % b.z);
+      }
+      // Штрихи воздуха: видны только при сильном разгоне
+      const push = this.calm || opt.menu ? 0 : clamp(this.cam.g, 0, 1.3) * clamp((v - 14) / 40, 0, 1);
+      this.air.visible = push > 0.03;
+      if (this.air.visible) {
+        const u = this.air.material.uniforms, o = u.off.value;
+        u.vel.value.set(0, 0, v * 2.6); u.gain.value = push * (night ? 0.3 : 0.6); u.col.value.set(night ? 0x9fb2cc : 0xffffff);
+        o.z = (o.z + v * dt) % u.box.value.z;
       }
       const G = this.glow.geometry; G.setDrawRange(0, this.glowN);
       for (const k in G.attributes) G.attributes[k].needsUpdate = true;
@@ -712,23 +767,27 @@
       const C = this.cam, cam = this.camera, k = Math.min(1, v / 65), tall = this.h > this.w;
       C.x = mix(C.x, px, Math.min(1, dt * 9));
       C.shake = Math.max(0, C.shake - dt * 1.8);
-      const amp = this.calm ? 0 : C.shake * C.shake * 0.3 + (opt.menu ? 0 : k * k * 0.012);
+      // Перегрузка: чем сильнее машина разгоняется, тем дальше отстаёт камера, шире угол и заметнее дрожь
+      C.g = mix(C.g, opt.menu || p.wrecked ? 0 : clamp(p.acc / 8, -1.1, 1.4), Math.min(1, dt * (p.acc / 8 > C.g ? 7 : 4.5)));
+      C.kick = Math.max(0, C.kick - dt * 1.6);
+      const g = this.calm ? C.g * 0.25 : C.g, pull = Math.max(0, g) + C.kick * (this.calm ? 0 : 0.45);
+      const amp = this.calm ? 0 : C.shake * C.shake * 0.3 + (opt.menu ? 0 : k * k * 0.012 + pull * pull * (0.012 + k * 0.03));
       const jx = (Math.random() - 0.5) * amp, jy = (Math.random() - 0.5) * amp;
-      let fov = 58 + k * 17 + (tall ? 14 : 0);
+      let fov = 56 + k * 15 + (tall ? 14 : 0) + pull * 13 + Math.min(0, g) * 7;
       this.hero.visible = true;
       if (opt.menu) {
         // Заставка: камера медленно облетает машину
-        const a = this.calm ? 0.5 : 0.55 + Math.sin(performance.now() / 9000) * 0.2;
-        cam.position.set(px + Math.sin(a) * 6.6, 1.75, Math.cos(a) * 7.2);
+        const a = this.calm ? 0.5 : 2.5 - performance.now() / 7500;
+        cam.position.set(px + Math.sin(a) * 7.6, 1.6, Math.cos(a) * 8);
         // Сдвиг, чтобы машина не пряталась за панелью меню
-                if (tall) cam.lookAt(px, -3.6, 0); else cam.lookAt(px - 2.5, 0.8, -3.5);
+        if (tall) cam.lookAt(px, -3.6, 0); else cam.lookAt(px, this.h < 560 ? 0.2 : 0.72, 0);
         fov = tall ? 72 : 50;
       } else if (C.mode === 2) {
         this.hero.visible = false;
-        cam.position.set(px + jx, 1.12 + jy, -0.9); cam.lookAt(px + Math.sin(yaw) * 30, 1.0, -31); fov += 4;
+        cam.position.set(px + jx, 1.12 + jy + pull * 0.03, -0.9 + g * 0.12); cam.lookAt(px + Math.sin(yaw) * 30, 1.0 + g * 1.1, -31); fov += 4;
       } else {
         const far = C.mode === 1 ? 9.6 : 6.4, up = C.mode === 1 ? 3.9 : 2.35;
-        cam.position.set(mix(px, C.x, 0.9) + jx, up + jy, far - k * 0.5); cam.lookAt(mix(px, C.x, 0.45) + p.vx * 0.05, 1.05, -9);
+        cam.position.set(mix(px, C.x, 0.9) + jx, up + jy - pull * 0.28, far - k * 0.5 + pull * 1.15 + Math.min(0, g) * 0.9); cam.lookAt(mix(px, C.x, 0.45) + p.vx * 0.05, 1.05 + pull * 0.12, -9);
       }
       C.roll = mix(C.roll, this.calm || opt.menu ? 0 : -p.vx * 0.0028, Math.min(1, dt * 5));
       cam.rotateZ(C.roll);

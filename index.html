@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Шашки на трассе</title>
-<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
+<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из трёх машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -12,7 +12,15 @@
 <canvas id="scene" tabindex="-1" aria-label="Трасса"></canvas>
 
 <form id="menu">
+<section class="sign" id="terms">
   <h1>Шашки</h1>
+  <fieldset><legend>Сложность</legend><div class="row four">
+    <label><input type="radio" name="level" value="easy" id="l-easy"><span>Лёгкий</span></label>
+    <label><input type="radio" name="level" value="medium" id="l-medium"><span>Средний</span></label>
+    <label><input type="radio" name="level" value="hard" id="l-hard"><span>Сложный</span></label>
+    <label><input type="radio" name="level" value="hardcore" id="l-hardcore"><span>Хардкор</span></label>
+  </div></fieldset>
+  <p id="levelNote"></p>
   <fieldset><legend>Встречная полоса</legend><div class="row">
     <label><input type="radio" name="mode" value="barrier" id="m-barrier"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2" /><path class="wall" d="M21 32V6h6v26z"/></svg>За ограждением</span></label>
     <label><input type="radio" name="mode" value="open" id="m-open"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2M22 32V2M26 32V2"/></svg>Двойная сплошная</span></label>
@@ -28,8 +36,22 @@
   </div></fieldset>
   <div class="grip"><span>Сцепление</span><i><b id="grip"></b></i></div>
   <p id="note"></p>
+</section>
+<section class="sign" id="garage">
+  <fieldset><legend>Автомобиль</legend><div class="row three">
+    <label><input type="radio" name="car" value="hnx" id="c-hnx"><span>HNX</span></label>
+    <label><input type="radio" name="car" value="bars" id="c-bars"><span>BARS RS</span></label>
+    <label><input type="radio" name="car" value="grom" id="c-grom"><span>GROM V8</span></label>
+  </div></fieldset>
+  <div class="model"><svg id="badge" viewBox="0 0 100 80" aria-hidden="true"><path class="frame"/><path class="mark"/></svg><h2 id="carName"></h2></div>
+  <p id="about"></p>
+  <dl id="spec"></dl>
+  <div class="grip"><span>Управляемость</span><i><b id="handling"></b></i><strong id="handlingWord"></strong></div>
+  <p id="extra"></p>
   <button id="go" class="main">Поехали</button>
   <p id="best"></p>
+  <button id="creditsBtn" class="quiet" type="button">Авторы звуков</button>
+</section>
 </form>
 
 <div id="hud" hidden>
@@ -37,19 +59,43 @@
   <div class="tr"><button id="camBtn" type="button">Камера</button><button id="mute" type="button">Звук вкл.</button><button id="pauseBtn" type="button">Пауза</button></div>
   <div class="mid"><div id="combo"></div><div class="bar"><i id="comboBar"></i></div><div id="pops" aria-live="off"></div></div>
   <div id="wrong" hidden>Встречка: очки ×3</div>
-  <div id="hint" hidden><p class="desk"><kbd>W</kbd> газ <kbd>S</kbd> тормоз <kbd>A</kbd> <kbd>D</kbd> руль <kbd>C</kbd> камера <kbd>P</kbd> пауза</p><p class="mob">Газ нажимается сам. Рулите кнопками внизу.</p><p>Обгоняйте впритирку то слева, то справа: за каждую шашку очки удваиваются.</p></div>
-  <div class="dash"><div class="kmh"><span id="speed">0</span> км/ч</div><div class="hp"><span>Прочность</span><i><b id="health"></b></i></div></div>
+  <div id="hint" hidden><p class="desk"><kbd>W</kbd> газ <kbd>S</kbd> тормоз <kbd>A</kbd> <kbd>D</kbd> руль <kbd>C</kbd> камера <kbd>P</kbd> пауза</p><p id="stickHint"></p><p class="mob">Газ нажимается сам. Рулите кнопками внизу.</p><p>Обгоняйте впритирку то слева, то справа: за каждую шашку очки удваиваются.</p></div>
+  <div class="dash"><svg id="gate" viewBox="0 0 150 140" aria-hidden="true"></svg><div class="tacho"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Тахометр"></svg><div class="hp"><span>Прочность</span><i><b id="health"></b></i></div></div></div>
   <div class="pads"><button type="button" data-hold="left" aria-label="Влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" data-hold="right" aria-label="Вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button type="button" data-hold="brake" class="stop">Тормоз</button></div>
+  <div class="shift"><button type="button" data-shift="up" aria-label="Рычаг вверх"><svg viewBox="0 0 24 24"><path d="M4 15l8-8 8 8"/></svg></button><button type="button" data-shift="left" aria-label="Рычаг влево"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></button><button type="button" data-shift="right" aria-label="Рычаг вправо"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></button><button type="button" data-shift="down" aria-label="Рычаг вниз"><svg viewBox="0 0 24 24"><path d="m4 9 8 8 8-8"/></svg></button></div>
 </div>
 
-<div id="pause" class="sheet" hidden><h2>Пауза</h2><button id="resume" class="main" type="button">Продолжить</button><button id="restart" type="button">Заново</button><button id="toMenu" type="button">Сменить условия</button></div>
-<div id="over" class="sheet" hidden><h2 id="overTitle"></h2><div id="overScore"></div><p id="overBest"></p><dl id="overRows"></dl><button id="again" class="main" type="button">Ещё раз</button><button id="toMenu2" type="button">Сменить условия</button></div>
+<div id="pause" class="sheet" hidden><h2>Пауза</h2><button id="resume" class="main" type="button">Продолжить</button><button id="restart" type="button">Заново</button><button id="toMenu" type="button">Сменить машину и условия</button></div>
+<div id="over" class="sheet" hidden><h2 id="overTitle"></h2><div id="overScore"></div><p id="overBest"></p><dl id="overRows"></dl><button id="again" class="main" type="button">Ещё раз</button><button id="toMenu2" type="button">Сменить машину и условия</button></div>
+<dialog id="credits"><h2>Авторы звуков</h2><p>Записи изменены: порезаны, выровнены и сжаты. Авторы с игрой не связаны.</p><ul>
+  <li><b>Мотор HNX</b> Real 3.2 V6 VTEC, выхлоп: <a href="https://freesound.org/people/EvanBoyerman/sounds/754775/" target="_blank" rel="noopener">754775</a>, <a href="https://freesound.org/people/EvanBoyerman/sounds/754777/" target="_blank" rel="noopener">754777</a>, <a href="https://freesound.org/people/EvanBoyerman/sounds/755999/" target="_blank" rel="noopener">755999</a>, EvanBoyerman, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>HNX, верхние обороты</b> <a href="https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus" target="_blank" rel="noopener">Honda S2000, engine and exhaust sound</a>, Y Racing, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
+  <li><b>Мотор BARS RS</b> Mini Cooper S 2019, контактный микрофон: <a href="https://freesound.org/people/TheLittleCrow/sounds/669618/" target="_blank" rel="noopener">669618</a>, TheLittleCrow, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Мотор GROM V8</b> V8 350, прогазовки; Chrysler, холостой ход: <a href="https://freesound.org/people/lonemonk/sounds/238847/" target="_blank" rel="noopener">238847</a>, <a href="https://freesound.org/people/lonemonk/sounds/240671/" target="_blank" rel="noopener">240671</a>, lonemonk, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Отстрелы в выпуске</b> Audi R8, холостой ход и отстрелы: <a href="https://freesound.org/people/Jonas_Jocys/sounds/457733/" target="_blank" rel="noopener">457733</a>, Jonas_Jocys, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Сигнал</b> Сигнал 1: <a href="https://freesound.org/people/DeVern/sounds/349922/" target="_blank" rel="noopener">349922</a>, DeVern, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Сигнал</b> Сигнал 2: <a href="https://freesound.org/people/etcd_09/sounds/435497/" target="_blank" rel="noopener">435497</a>, etcd_09, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
+  <li><b>Сигнал</b> Сигнал 3: <a href="https://freesound.org/people/keweldog/sounds/182474/" target="_blank" rel="noopener">182474</a>, keweldog, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Сигнал</b> Chrysler 1964 года: <a href="https://freesound.org/people/lonemonk/sounds/217138/" target="_blank" rel="noopener">217138</a>, lonemonk, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Проезд мимо машины</b> Машины на загородной дороге: <a href="https://freesound.org/people/kevp888/sounds/844577/" target="_blank" rel="noopener">844577</a>, kevp888, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Визг шин</b> Занос: <a href="https://freesound.org/people/audible-edge/sounds/71739/" target="_blank" rel="noopener">71739</a>, audible-edge, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Визг шин</b> Резкое торможение: <a href="https://freesound.org/people/YleArkisto/sounds/454687/" target="_blank" rel="noopener">454687</a>, YleArkisto, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Удары и рычаг коробки</b> Столкновения: <a href="https://freesound.org/people/magnuswaker/sounds/592388/" target="_blank" rel="noopener">592388</a>, <a href="https://freesound.org/people/SamsterBirdies/sounds/587443/" target="_blank" rel="noopener">587443</a>, <a href="https://freesound.org/people/squareal/sounds/237375/" target="_blank" rel="noopener">237375</a>, <a href="https://freesound.org/people/LPA134/sounds/329516/" target="_blank" rel="noopener">329516</a>, magnuswaker, SamsterBirdies, squareal, LPA134, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Скрежет об ограждение</b> Металл: <a href="https://freesound.org/people/craigsmith/sounds/675481/" target="_blank" rel="noopener">675481</a>, craigsmith, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Дорога</b> Шум шин: <a href="https://freesound.org/people/gsparrysound/sounds/582529/" target="_blank" rel="noopener">582529</a>, gsparrysound, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Мокрая дорога</b> Шины по воде: <a href="https://freesound.org/people/bmacphail/sounds/795866/" target="_blank" rel="noopener">795866</a>, bmacphail, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Снег</b> Шины по снегу: <a href="https://freesound.org/people/dunebuggy/sounds/71099/" target="_blank" rel="noopener">71099</a>, dunebuggy, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Дождь</b> Дождь по крыше, запись из салона: <a href="https://freesound.org/people/videofueralle/sounds/614174/" target="_blank" rel="noopener">614174</a>, videofueralle, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+</ul><form method="dialog"><button class="main">Закрыть</button></form></dialog>
 <p id="fail" class="sheet" hidden></p>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="sim.js"></script>
+<script src="cars.js"></script>
+<script src="dash.js"></script>
 <script src="view.js"></script>
-<script src="engine-loops.js"></script>
+<script src="engines.js"></script>
+<script src="sounds.js"></script>
 <script src="audio.js"></script>
 <script src="main.js"></script>
 </body>
