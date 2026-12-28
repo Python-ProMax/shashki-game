@@ -4,8 +4,8 @@
   const { clamp } = Shashki;
   const PAD = 0.1;                       // запас по краям каждой петли: MP3 сдвигает начало
   const HORNS = [['horn1s', 'horn1'], ['horn2', 'horn2'], ['horn3s', 'horn3'], ['horn4', 'horn4']];
-  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400 };
-  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8 };   // записи разной громкости, здесь они выровнены
+  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500 };
+  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8 };   // записи разной громкости, здесь они выровнены
   const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -79,17 +79,20 @@
       this.car = car;
       if (this.ctx) this.loadEngine(car).catch(e => console.error('sound', e));
     }
-    update(p, weather, active) {
+    // gust от 0 до 1: порыв ветра, тот же, что качает камеру
+    update(p, weather, active, gust = 0) {
       if (!this.ctx) return;
       const t = this.ctx.currentTime, on = active ? 1 : 0, v = p.vs;
       const set = (a, x, k = 0.06) => a.setTargetAtTime(x, t, k), tex = (n, x, k) => { if (this.tex[n]) set(this.tex[n].gain, on * x, k); };
       this.motor(p, on, set);
       set(this.wind.g.gain, on * Math.pow(v / 75, 2) * 0.16); set(this.wind.b.frequency, 260 + v * 9);
+      // Ветер задувает в микрофон камеры: слышно примерно со 100 км/ч, дальше всё сильнее и порывами
+      const blow = clamp((v - 25) / 40, 0, 1.2); tex('gust', blow * blow * (0.25 + 0.75 * gust) * 0.9, 0.12); if (this.tex.gust) set(this.tex.gust.rate, 0.85 + 0.3 * blow + 0.15 * gust, 0.2);
       const road = clamp(v / 55, 0, 1.3), dry = weather === 'clear';
       tex('road', road * (dry ? 0.34 : 0.14)); tex('wet', weather === 'rain' ? road * 0.45 : 0); tex('snow', weather === 'snow' ? road * 0.5 : 0);
       tex('rain', weather === 'rain' ? 0.3 : 0);
       for (const n of ['road', 'wet', 'snow']) if (this.tex[n]) set(this.tex[n].rate, 0.75 + v / 160);
-      const slide = clamp((Math.abs(p.slip) - 2.2) / 5, 0, 1), lock = p.input.brake > 0.5 && v > 10 ? 1 : 0, grip = dry ? 1 : weather === 'rain' ? 0.3 : 0;
+      const slide = clamp(Math.max((Math.abs(p.slip) - 2.2) / 5, p.under * 0.75 - 0.1), 0, 1), lock = p.input.brake > 0.5 && v > 10 ? 1 : 0, grip = dry ? 1 : weather === 'rain' ? 0.3 : 0;
       tex('skid', grip * slide * 0.6, 0.05);
       // Жжёная резина: визг тем выше, чем быстрее крутятся колёса
       const burn = p.wrecked ? (p.why === 'spin' && v > 2 ? 0.8 : 0) : clamp(p.wheel / 4, 0, 1);

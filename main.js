@@ -221,7 +221,7 @@
     advance(dt);
     view.render(world, me, acc / STEP, dt, { menu: state === 'menu' });
     if (state !== 'menu') hud();
-    sound.update(me, pick.weather, state === 'play');
+    sound.update(me, pick.weather, state === 'play', view.cam.gust);
   }
   // Масштаб интерфейса под экран: раскладка нарисована для листа 1000×470 лёжа и 500×880 стоя, --z сжимает её до экрана.
   // На компьютере крупнее обычного только на очень больших мониторах

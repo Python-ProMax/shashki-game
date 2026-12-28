@@ -20,7 +20,8 @@
   const CARS = {
     hnx: { r: 0.3, wheels: [1.3, -1.23], radii: [0.3, 0.314], track: [0.755, 0.765], glow: [0.62, 0.78], front: { y: 0.578, h: 0.085 }, back: { y: 0.86, h: 0.075 }, name: { y: 0.737, h: 0.094 } },
     mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], glow: [0.66, 0.84], front: { y: 0.575, h: 0.215 }, back: { y: 0.835, h: 0.12 }, name: { y: 0.755, h: 0.062, x: -0.43 } },
-    fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], glow: [0.72, 0.84], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } }
+    fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], glow: [0.72, 0.84], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } },
+    ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], glow: [0.64, 0.82], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } }
   };
   const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};
@@ -365,7 +366,7 @@
       }
       this.heroBody.rotation.set(this.pitch, 0, this.roll);
       this.spinA = (this.spinA || 0) - v * dt / this.heroR; this.spinB = (this.spinB || 0) - (v + p.wheel) * dt / this.heroR;
-      for (const w of this.heroWheels) { w.rotation.x = w.userData.front && p.car.drive === 'rear' ? this.spinA : this.spinB; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
+      for (const w of this.heroWheels) { w.rotation.x = p.car.drive === 'all' || w.userData.front === (p.car.drive === 'front') ? this.spinB : this.spinA; w.rotation.y = w.userData.front ? -clamp(p.steer * 0.34 - yaw * 0.6, -0.5, 0.5) : 0; }
       const stop = p.input.brake > 0.1 || p.wrecked;
       if (this.heroLamps) this.heroLamps.visible = lights;
       dress(this.heroBody.userData.head, lights ? M.headOn : M.headOff);
@@ -382,13 +383,13 @@
       }
 
       // Остальные машины
-      const seen = new Set(), blinkOn = t % 0.8 < 0.42;
+      const seen = new Set(), boxes = [], blinkOn = t % 0.8 < 0.42;
       for (const c of world.cars) {
         const z = -(mix(c.ps, c.s, alpha) - ps), x = mix(c.px, c.x, alpha);
         if (z < -this.look.far || z > 40) continue;
         seen.add(c.id);
         const m = this.vehicle(c), T = TYPES[c.type], U = m.userData, own = c.dir > 0;
-        m.position.set(x, 0, z);
+        m.position.set(x, 0, z); boxes.push({ x, z, v: c.v * c.dir, w: T.w, h: T.h, l: T.l });
         m.rotation.y = (own ? 0 : Math.PI) - clamp((c.x - c.px) * 120 / Math.max(c.v, 4), -0.35, 0.35) * (own ? 1 : -1);
         this.addUnder(x, z, m.rotation.y, T);
         const braking = c.a < -1.6;
@@ -425,7 +426,7 @@
       }
 
       // Брызги и дым из-под колёс игрока
-      const skid = !p.wrecked && (p.slip > (wet || snow ? 3.2 : 2.6) || p.spin && snow) || p.input.brake > 0.5 && v > 12;
+      const skid = !p.wrecked && (p.under > 0.5 || p.slip > (wet || snow ? 3.2 : 2.6) || p.spin && snow) || p.input.brake > 0.5 && v > 12;
       if (v > 6) for (const x of [-0.75, 0.75]) {
         const rate = snow ? 26 : wet ? 26 : skid ? 24 : 0;
         if (Math.random() < dt * rate * (skid ? 1.8 : 1)) this.puff(px + x, ps - 1.8, 0.2, (Math.random() - 0.5) * 2 + p.vx * 0.3, v * 0.72, 0.9, skid ? 1.3 : 0.75, 0.7, (snow ? 0.36 : wet ? 0.2 : 0.3) * (skid ? 1.4 : 1), snow ? 1 : 0.8);
@@ -433,12 +434,12 @@
       // Жжёная резина: белый дым из-под ведущих колёс и чёрные следы
       const dryRoad = !wet && !snow, spun = p.wrecked && p.why === 'spin' && v > 2, burn = spun ? 0.9 : clamp(p.wheel / 5, 0, 1), sinY = Math.sin(yaw), cosY = Math.cos(yaw);
       this.smoke = (this.smoke || 0) + (dryRoad ? burn * (p.car.power > 400 ? 130 : 70) * dt : 0);
-      const wheelAt = k => { const x = k * this.heroS.track[1], a = this.heroS.wheels[1]; return [px + x * cosY + a * sinY, ps + a * cosY - x * sinY]; };
+      const axle = p.car.drive === 'front' ? 0 : 1, wheelAt = k => { const x = k * this.heroS.track[axle], a = this.heroS.wheels[axle]; return [px + x * cosY + a * sinY, ps + a * cosY - x * sinY]; };
       while (this.smoke > 1) {
         this.smoke--; const [x, s] = wheelAt(Math.random() < 0.5 ? -1 : 1), big = 0.8 + Math.random() * 0.7;
         this.puff(x + (Math.random() - 0.5) * 0.3, s - 0.2, 0.18, (Math.random() - 0.5) * 2.6 + p.vx * 0.2, v * 0.42 - 1.5 * burn, 0.7 + Math.random() * 0.8, big * (0.9 + burn), 1.3 + Math.random() * 1.1, 0.24 + 0.24 * burn, 0.97);
       }
-      const locked = p.input.brake > 0.5 && v > 9 && !p.held ? 0.55 : 0, slide = clamp((p.slip - 5) / 6, 0, 0.8);
+      const locked = p.input.brake > 0.5 && v > 9 && !p.held ? 0.55 : 0, slide = clamp(Math.max((p.slip - 5) / 6, p.under * 0.7 - 0.2), 0, 0.8);
       const dark = dryRoad && !opt.menu ? Math.max(burn, locked, slide) : 0;
       [-1, 1].forEach((k, i) => this.mark(i, ...wheelAt(k), dark));
       this.marks.position.z = ps;
@@ -471,7 +472,12 @@
       for (const k in G.attributes) G.attributes[k].needsUpdate = true;
       this.under.count = this.underN; this.under.instanceMatrix.needsUpdate = true;
       this.decals.count = this.decalN; this.decals.instanceMatrix.needsUpdate = true; this.decals.instanceColor.needsUpdate = true;
-      this.renderer.render(this.scene, this.camera);
+      // Выдержка растёт вместе со скоростью: до 30 км/ч её нет, на 100 км/ч смаз лёгкий, на 200 сильный; разгон добавляет ещё
+      const fast = clamp((v - 8) / 60, 0, 1.2), open = this.calm || opt.menu || this.noBlur ? 0 : 0.021 * Math.pow(fast, 1.25) * (1 + 0.35 * clamp(this.cam.g, 0, 1));
+      if (open > 0.0004) {
+        this.blur = this.blur || new ShashkiBlur(this.renderer, matchMedia('(pointer: coarse)').matches ? 7 : 12);
+        this.blur.render(this.scene, this.camera, open, v, p.vx, this.hero.visible && { x: px, yaw: -this.hero.rotation.y, w: this.heroT.w, h: this.heroT.h, l: this.heroT.l }, boxes);
+      } else this.renderer.render(this.scene, this.camera);
       this.adapt(dt);
     }
 
@@ -511,6 +517,11 @@
       // Удар трясёт резко, а скорость и разгон только плавно покачивают
       C.t += dt;
       const jx = (Math.random() - 0.5) * amp + Math.sin(C.t * 17) * hum, jy = (Math.random() - 0.5) * amp + Math.sin(C.t * 23 + 1) * hum;
+      // Со 90 км/ч камеру мелко трясёт встречным ветром: порывы то сильнее, то слабее
+      const w = C.t, blow = this.calm || opt.menu ? 0 : clamp((v - 25) / 45, 0, 1.1);
+      C.gust = clamp(0.5 + 0.3 * Math.sin(w * 0.9) + 0.25 * Math.sin(w * 2.3 + 1.7) + 0.15 * Math.sin(w * 5.1 + 0.4), 0, 1);
+      const buzz = blow * blow * (0.45 + 0.55 * C.gust), tremble = (a, b, c) => Math.sin(w * a) * 0.5 + Math.sin(w * b + 2) * 0.3 + Math.sin(w * c + 4) * 0.2;
+      const tx = tremble(41, 67, 89) * buzz, ty = tremble(47, 73, 97) * buzz;
       let fov = 56 + k * 15 + (tall ? 14 : 0) + pull * 13 + Math.min(0, g) * 7;
       this.hero.visible = true;
       if (opt.menu) {
@@ -528,12 +539,12 @@
         cam.position.set(mix(px, C.x, 0.9) + jx, up + jy - pull * 0.28, far - k * 0.5 + pull * 1.15 + Math.min(0, g) * 0.9); cam.lookAt(mix(px, C.x, 0.45) + p.vx * 0.05, (tall ? 0.2 : 1.05) + pull * 0.12, -9);
       }
       C.roll = mix(C.roll, this.calm || opt.menu ? 0 : -p.vx * 0.0028, Math.min(1, dt * 5));
-      cam.rotateZ(C.roll);
+      cam.rotateZ(C.roll + tx * 0.0016); cam.rotateX(ty * 0.0017); cam.rotateY(tx * 0.0012);
       cam.fov = fov; cam.updateProjectionMatrix();
       this.glowU.scale.value = this.h * this.ratio / (2 * Math.tan(fov * Math.PI / 360));
     }
 
-    // Если кадры идут медленно, снижаем разрешение, затем отключаем тени.
+    // Если кадры идут медленно, снижаем разрешение, затем отключаем размытие, затем тени.
     adapt(dt) {
       if (dt <= 0 || dt > 0.2) return;
       this.slow += dt; this.frames++;
@@ -541,6 +552,7 @@
       const avg = this.slow / this.frames; this.slow = this.frames = 0;
       if (avg < 0.024 || document.hidden) return;
       if (this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.8); this.resize(this.w, this.h); }
+      else if (!this.noBlur) this.noBlur = true;
       else if (!this.lowEnd) { this.lowEnd = true; this.sun.castShadow = false; this.key = ''; this.setScene(this.road, this.weather, this.night ? 'night' : 'day'); }
     }
   }

@@ -16,6 +16,7 @@
     hnx: { w: 1.81, l: 4.425, h: 1.17 },
     mga: { w: 1.796, l: 4.419, h: 1.44 },
     fgt: { w: 1.946, l: 4.813, h: 1.379 },
+    ldp: { w: 1.68, l: 4.35, h: 1.42 },
     sedan: { w: 1.82, l: 4.6, h: 1.45 },
     hatch: { w: 1.78, l: 4.0, h: 1.5 },
     suv: { w: 1.94, l: 4.75, h: 1.76 },
@@ -39,6 +40,10 @@
     fgt: {
       name: 'FGT500', box: 'auto', pull: 285, redline: 6400, idle: 700, drag: 300, hold: 0.74, bite: 1.1, shift: 0.24, drive: 'rear', power: 510, slide: 0.32,
       tops: [18, 28, 39, 50, 61, 73, 86, 98], curve: [[0, 0.75], [1000, 0.9], [2200, 1], [4600, 1], [6400, 0.78]]
+    },
+    ldp: {
+      name: 'LDP', box: 'manual', pull: 80, redline: 6500, idle: 850, drag: 229, hold: 0.7, bite: 0.95, shift: 0.24, drive: 'front', power: 95, slide: 0.1,
+      tops: [14.5, 27, 39, 53, 65], curve: [[0, 0.55], [1000, 0.68], [2500, 0.88], [4000, 1], [5600, 0.92], [6500, 0.78]]
     }
   };
 
@@ -112,7 +117,7 @@
       const p = {
         id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0,
         input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
-        gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, held: 0, still: 0, loose: 0, fish: 0, why: '',
+        gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, under: 0, held: 0, still: 0, loose: 0, fish: 0, why: '',
         score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
       };
       p.px = p.x; p.ps = p.s; p.pyaw = 0;
@@ -370,7 +375,7 @@
       // Две педали на месте: сцепление выжато, мотор крутится вхолостую. На ходу тормоз важнее газа.
       p.held = both && p.vs < 2 ? p.held + dt : 0;
       if (p.held) p.hot = clamp((p.rpm - 2200) / 2600, 0, 1);
-      else if (p.hot) { if (I.gas && !p.wrecked) { p.launch = p.hot; if (p.car.drive === 'rear') p.wheel = p.hot * (p.car.power > 400 ? 9 : 2.5); this.emit('launch', { player: p.id, k: p.hot }); } p.hot = 0; }
+      else if (p.hot) { if (I.gas && !p.wrecked) { p.launch = p.hot; if (p.car.drive !== 'all') p.wheel = p.hot * (p.car.power > 400 ? 9 : 2.5); this.emit('launch', { player: p.id, k: p.hot }); } p.hot = 0; }
       p.launch = I.gas && !brake ? Math.max(0, p.launch - dt / 1.5) : 0;
       const gas = p.wrecked || both && !p.held ? 0 : I.gas;
       const aim = p.wrecked ? 0 : I.steer;
@@ -386,12 +391,13 @@
         // На скользком газ в повороте докручивает корму.
         const turn = W.turn * (0.35 + 0.65 * p.car.hold);
         const kick = 1 + gas * (1 - W.grip) * 0.45;
-        const target = p.steer * Math.min(0.3, W.slide / Math.max(v, 9)) * kick * Math.min(1, v / 4);
+        const plough = this.understeer(p, gas, v, dt);
+        const target = p.steer * Math.min(0.3, W.slide / Math.max(v, 9)) * kick * Math.min(1, v / 4) * (1 - 0.62 * plough);
         // Буксующая корма слабее держит курс и сама виляет в стороны: её ловят рулём.
         const s = p.burn;
         if (s > 0.12 && !p.fish) p.fish = this.rand() < 0.5 ? 0.6 : 0.6 + Math.PI;
         p.fish = s > 0.05 ? p.fish + dt * (2.6 + 1.1 * s) : 0;
-        p.yawRate += (turn * turn * (1 - 0.72 * s) * (target * (1 + 0.9 * s) - p.yaw) - 2 * W.damp * turn * (1 - 0.45 * s) * p.yawRate) * dt;
+        p.yawRate += (turn * turn * (1 - 0.72 * s) * (1 - 0.3 * plough) * (target * (1 + 0.9 * s) - p.yaw) - 2 * W.damp * turn * (1 - 0.45 * s) * p.yawRate) * dt;
         p.yawRate += Math.sin(p.fish) * s * (5 + 6 * W.grip) * Math.min(1, v / 5) * dt;
         this.balance(p, s, v, dt);
       }
@@ -444,6 +450,15 @@
         if (!p.wrecked && p.vs > 5) this.damage(p, 5 * dt, 'scrape');
       }
       p.hitCool = Math.max(0, p.hitCool - dt);
+    }
+
+    // Снос передней оси: на скорости от резкого руля передние колёса переднего привода скользят, и машина едет шире,
+    // чем повёрнут руль. Газ усиливает снос; сбросьте газ или верните руль, и нос снова зацепится.
+    understeer(p, gas, v, dt) {
+      const want = p.car.drive !== 'front' ? 0 : clamp((Math.abs(p.steer) - 0.45) / 0.5, 0, 1) * clamp((v - 18) / 20, 0, 1) * (0.55 + 0.45 * gas) * (1.25 - 0.25 * this.wx.grip);
+      p.under += (clamp(want, 0, 1) - p.under) * (1 - Math.exp(-dt / (want > p.under ? 0.14 : 0.22)));
+      p.vs -= 2.6 * p.under * this.wx.grip * dt;   // скользящая резина тормозит
+      return p.under;
     }
 
     // Задний привод на сложных уровнях: газ в пол при вывернутом руле или резкий рывок рулём срывают корму.

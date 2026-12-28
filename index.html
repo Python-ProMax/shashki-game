@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Шашки на трассе</title>
-<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из трёх машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
+<meta name="claude:search" content="Браузерная 3D-гонка: игрок ведёт красную машину по прямой четырёхполосной трассе и играет в «шашки», обгоняя поток впритирку. Перед стартом выбирают одну из четырёх машин, сложность, ограждение или открытую встречку, ясно, дождь или снег, день или ночь; от погоды зависит сцепление. Меню в виде синего дорожного знака поверх живой трассы. Traffic racer, highway racing game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@500;700;800&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -38,10 +38,11 @@
   <p id="note"></p>
 </section>
 <section class="sign" id="garage">
-  <fieldset><legend>Автомобиль</legend><div class="row three">
+  <fieldset><legend>Автомобиль</legend><div class="row four">
     <label><input type="radio" name="car" value="hnx" id="c-hnx"><span>HNX</span></label>
     <label><input type="radio" name="car" value="mga" id="c-mga"><span>MGA45</span></label>
     <label><input type="radio" name="car" value="fgt" id="c-fgt"><span>FGT500</span></label>
+    <label><input type="radio" name="car" value="ldp" id="c-ldp"><span>LDP</span></label>
   </div></fieldset>
   <div class="model"><svg id="badge" viewBox="0 0 100 80" aria-hidden="true"><path class="frame"/><path class="line"/><path class="mark"/><path class="shade"/></svg><h2 id="carName"></h2></div>
   <p id="about"></p>
@@ -78,6 +79,7 @@
   <li><b>Мотор MGA45</b> <a href="https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus" target="_blank" rel="noopener">Honda S2000, рядная четвёрка 2,0 л</a>, Y Racing, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
   <li><b>MGA45, холостой ход</b> Mini Cooper S 2019, контактный микрофон: <a href="https://freesound.org/people/TheLittleCrow/sounds/669618/" target="_blank" rel="noopener">669618</a>, TheLittleCrow, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Мотор FGT500</b> V8 350, прогазовки; Chrysler, холостой ход: <a href="https://freesound.org/people/lonemonk/sounds/238847/" target="_blank" rel="noopener">238847</a>, <a href="https://freesound.org/people/lonemonk/sounds/240671/" target="_blank" rel="noopener">240671</a>, lonemonk, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
+  <li><b>Мотор LDP</b> Прогазовки рядной четвёрки: <a href="https://freesound.org/people/DigPro120/sounds/558844/" target="_blank" rel="noopener">558844</a>, DigPro120, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Отстрелы в выпуске</b> Audi R8, холостой ход и отстрелы: <a href="https://freesound.org/people/Jonas_Jocys/sounds/457733/" target="_blank" rel="noopener">457733</a>, Jonas_Jocys, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Сигнал</b> Сигнал 1: <a href="https://freesound.org/people/DeVern/sounds/349922/" target="_blank" rel="noopener">349922</a>, DeVern, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Сигнал</b> Сигнал 2: <a href="https://freesound.org/people/etcd_09/sounds/435497/" target="_blank" rel="noopener">435497</a>, etcd_09, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
@@ -92,6 +94,7 @@
   <li><b>Дорога</b> Шум шин: <a href="https://freesound.org/people/gsparrysound/sounds/582529/" target="_blank" rel="noopener">582529</a>, gsparrysound, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Мокрая дорога</b> Шины по воде: <a href="https://freesound.org/people/bmacphail/sounds/795866/" target="_blank" rel="noopener">795866</a>, bmacphail, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Снег</b> Шины по снегу: <a href="https://freesound.org/people/dunebuggy/sounds/71099/" target="_blank" rel="noopener">71099</a>, dunebuggy, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Ветер в камеру</b> Воздух в микрофон на спуске с горы: <a href="https://freesound.org/people/cognito%20perceptu/sounds/20108/" target="_blank" rel="noopener">20108</a>, cognito perceptu, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Дождь</b> Дождь по крыше, запись из салона: <a href="https://freesound.org/people/videofueralle/sounds/614174/" target="_blank" rel="noopener">614174</a>, videofueralle, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
 </ul><form method="dialog"><button class="main">Закрыть</button></form></dialog>
 <p id="fail" class="sheet" hidden></p>
@@ -107,6 +110,7 @@
 <script src="snow.js"></script>
 <script src="sky.js"></script>
 <script src="scenery.js"></script>
+<script src="blur.js"></script>
 <script src="view.js"></script>
 <script src="engines.js"></script>
 <script src="sounds.js"></script>
