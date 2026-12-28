@@ -324,6 +324,16 @@
       }
     }
 
+    // Рычаг, который ведут пальцем или мышью: col — колонка, row — 1 вверху, -1 внизу, 0 — нейтраль.
+    // Возвращает false, если передача не воткнулась.
+    lever(p, col, row) {
+      if (p.wrecked || p.stick !== 'gate') return false;
+      if (row && p.gear && col === p.col && row === p.row) return true;
+      if (!row && p.gear) this.emit('neutral', { player: p.id });
+      p.gear = 0; p.col = col; p.row = 0;
+      return !row || this.engage(p, col * 2 + (row > 0 ? 1 : 2));
+    }
+
     // Обороты и тяга мотора на колёсах, м/с².
     drivetrain(p, gas, dt) {
       const C = p.car, red = C.redline;

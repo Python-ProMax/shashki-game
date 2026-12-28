@@ -61,16 +61,19 @@ label svg{width:4.2rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:
 #hint p+p{margin-top:.6rem}#hint .mob{display:none}
 kbd{font:inherit;font-weight:700;display:inline-block;min-width:2.5rem;padding:0 .6rem;margin-left:.8rem;border-radius:.5rem;background:var(--white);color:#122}kbd+kbd{margin-left:.2rem}
 .dash{position:absolute;right:var(--pr);bottom:var(--pb);display:flex;align-items:flex-end;gap:1.4rem;text-shadow:none}
-.tacho{width:25.2rem}#dial{display:block;width:100%;overflow:visible;filter:drop-shadow(0 .4rem 1.2rem rgba(0,0,0,.45))}#gate{width:13.8rem;margin-bottom:3.4rem}
+.dials{display:grid;grid-template-columns:1fr 1fr;gap:.6rem 1rem;width:43rem}.dials svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 .4rem 1.2rem rgba(0,0,0,.45))}.dials .hp{grid-column:1/-1;margin:0}
+#gate{width:15rem;filter:drop-shadow(0 .5rem 1.2rem rgba(0,0,0,.45))}#gate.live{pointer-events:auto;cursor:grab;touch-action:none}#gate.grab{cursor:grabbing}
 .bezel{fill:#c3c9ce}.face{fill:#0d1014}.tick{stroke:#e9edf0;stroke-width:1.6}.tick.big{stroke-width:4}.tick.hot{stroke:#ff4a3d}
 .red,.cam{fill:none;stroke-width:9}.red{stroke:#d5261a}.cam{stroke:rgba(255,210,31,.38)}
-#dial text{text-anchor:middle;fill:#f3f5f6;font-weight:700}#dial .num{font-size:21px}#dial .num.hot{fill:#ff6b5f}#dial .unit{font-size:11.5px;font-weight:500;fill:#aab3bb}
-#dial .kmh{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums}#dial .gear{font-size:28px;font-weight:800;fill:var(--go)}
+.dials text{text-anchor:middle;fill:#f3f5f6;font-weight:700}.dials .num{font-size:21px}.dials .small{font-size:18px}.dials .num.hot{fill:#ff6b5f}.dials .unit{font-size:11.5px;font-weight:500;fill:#aab3bb}
+.dials .kmh{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums}.dials .gear{font-size:44px;font-weight:800;fill:var(--go)}
 #dial .lamp{font-size:14px;font-weight:800;fill:#3a4149}#dial .lamp.on{fill:var(--go)}
 .needle path{fill:#ff3b2d}.hub{fill:#1d2126;stroke:#59626a;stroke-width:2}#dial.beep .bezel{fill:#ff3b2d}
-.plate{fill:#0d1014;fill-opacity:.82;stroke:#c3c9ce;stroke-width:2}.slot{fill:none;stroke:#77818a;stroke-width:8;stroke-linecap:round;stroke-linejoin:round}
-.mark{text-anchor:middle;font-size:19px;font-weight:700;fill:#c9d0d6}.mark.on{fill:var(--go);font-weight:800}
-.knob{fill:#f3f5f6;stroke:#0d1014;stroke-width:3}
+.plate{fill:url(#gMetal);stroke:#1a1e22;stroke-width:3}.lip{fill:none;stroke:#c9d1d7;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.slot{fill:none;stroke:#07090b;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
+.bolt{fill:#aab3ba;stroke:#23282d;stroke-width:1}.cut{fill:none;stroke:#23282d;stroke-width:1.3}
+.mark{text-anchor:middle;font-size:19px;font-weight:800;fill:#fff;stroke:#1a1e22;stroke-width:3;paint-order:stroke}.mark.on{fill:var(--go)}
+.boot{fill:#15181c;stroke:#000;stroke-width:1}.rod{fill:url(#gRod)}.ball{fill:url(#gKnob);stroke:#d5dbdf;stroke-width:1.6}.etch{fill:none;stroke:#dfe4e8;stroke-width:1.7;stroke-linecap:round}.shine{fill:#fff;opacity:.35}
+#gate.grab .ball{stroke:var(--go);stroke-width:2.6}
 [data-once="1"] .hp{display:none}
 .hp{text-shadow:none;margin-top:.4rem;background:rgba(9,20,34,.6);padding:.5rem 1rem;border-radius:.8rem;font-size:1.5rem}.hp i{background:rgba(255,255,255,.25)}
 .hp b{transform-origin:left;transition:transform .15s}.hp b[data-low="1"]{background:var(--red)}
@@ -82,17 +85,18 @@ kbd{font:inherit;font-weight:700;display:inline-block;min-width:2.5rem;padding:0
 #overScore{font-size:6.8rem;font-weight:800;line-height:.9;font-variant-numeric:tabular-nums}
 dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 1.8rem}dd{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
 
-.shift button{position:absolute;width:5.8rem;height:5.8rem;border-radius:1.4rem;border:.2rem solid var(--go);background:rgba(9,20,34,.55);touch-action:none}
-.shift button:active{background:rgba(255,210,31,.4)}.shift svg{width:3rem;fill:none;stroke:var(--go);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-[data-shift=up]{left:6.2rem;top:0}[data-shift=down]{left:6.2rem;bottom:0}[data-shift=left]{left:0;top:4.6rem}[data-shift=right]{right:0;top:4.6rem}[data-stick=line] [data-shift=left],[data-stick=line] [data-shift=right]{display:none}
-/* Телефон и планшет. data-form ставит main.js: desk, land (лёжа), port (стоя). Размеры в rem, масштаб под экран задаёт там же --z */
-.pads,.shift,.ico,.fs,#fsMenu{display:none}
-[data-touch] .pads{display:block}
-[data-touch] .pads button{position:absolute;bottom:var(--pb);width:8.8rem;height:8.8rem;border-radius:50%;border:.2rem solid rgba(255,255,255,.75);background:rgba(9,20,34,.45);touch-action:none;font-weight:700;text-shadow:none}
-[data-touch] .pads button:active{background:rgba(255,255,255,.35)}
-.pads svg{width:4.2rem;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-[data-touch] .pads [data-hold=left]{left:var(--pl)}[data-touch] .pads [data-hold=right]{left:calc(var(--pl) + 10.2rem)}[data-touch] .pads .stop{right:var(--pr)}
-[data-touch]:not([data-stick=auto]) .shift{display:block;position:absolute;left:var(--pl);bottom:calc(var(--pb) + 10.4rem);width:19rem;height:15.6rem}
+/* Телефон и планшет. data-form ставит main.js: desk, land (лёжа), port (стоя, игра ждёт поворота). Размеры в rem, масштаб под экран задаёт там же --z */
+.pads,.shift,.ico,.fs,#fsMenu,#turn{display:none}
+[data-touch] .pads{position:absolute;bottom:var(--pb);display:flex;pointer-events:auto;touch-action:none;text-shadow:none}
+.wheel{left:var(--pl);gap:1.4rem}.wheel i{display:grid;place-items:center;width:11rem;height:11rem;border-radius:50%;border:.2rem solid rgba(255,255,255,.75);background:rgba(9,20,34,.45)}.wheel .down{background:rgba(255,255,255,.38)}
+.pads svg{width:5rem;fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pedals{right:var(--pr);gap:1.4rem;align-items:flex-end}
+.pedals i{display:flex;align-items:flex-end;justify-content:center;width:10.6rem;height:15.4rem;padding-bottom:1rem;border-radius:1.6rem;border:.25rem solid #cfd6db;font-style:normal;font-weight:700;font-size:1.9rem;transform-origin:50% 100%;
+  background:repeating-linear-gradient(#0000 0 1.5rem,rgba(255,255,255,.2) 1.5rem 2rem) 50% 1.2rem/7rem 9.500rem no-repeat,rgba(20,26,33,.72)}
+.pedals .down{transform:perspective(40rem) rotateX(24deg);background-color:rgba(255,210,31,.5)}.pedals [data-hold=brake].down{background-color:rgba(224,38,27,.65)}
+[data-touch][data-stick=line] .shift{position:absolute;right:var(--pr);bottom:calc(var(--pb) + 17.4rem);display:flex;gap:1.4rem}
+.shift button{display:grid;place-items:center;width:10.6rem;height:7.6rem;border-radius:1.4rem;border:.2rem solid var(--go);background:rgba(9,20,34,.55);touch-action:none}
+.shift button:active{background:rgba(255,210,31,.4)}.shift svg{width:3.6rem;fill:none;stroke:var(--go);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
 [data-touch] .ico{display:block;width:3rem;height:3rem;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 [data-touch] .tr button{display:grid;place-items:center;width:5.6rem;height:5.6rem;padding:0}[data-touch] .tr .txt{display:none}[data-touch] .tr .fs{display:grid}
 [data-touch] #mute[aria-pressed=true] .wave{display:none}#mute:not([aria-pressed=true]) .cross{display:none}
@@ -100,8 +104,10 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 [data-full] .fs,[data-full] #fsMenu{display:none!important}
 [data-touch][data-state=menu] #fsMenu{display:flex;align-items:center;gap:.8rem;position:fixed;z-index:2;top:var(--pt);right:var(--pr);border:0;border-radius:1rem;background:rgba(9,20,34,.72);padding:0 1.6rem;min-height:5.2rem;font-weight:700;font-size:1.8rem}
 
-/* Лёжа: спидометр рядом с тормозом, середина дороги свободна */
-[data-form=land] .dash{right:calc(var(--pr) + 10rem);gap:.8rem}[data-form=land] .tacho{width:18.4rem}[data-form=land] #gate{width:10rem;margin-bottom:3.4rem}
+/* Заезд на телефоне: приборы вверху слева, счёт вверху справа, руль под левой рукой, педали и рычаг под правой */
+[data-touch] .dash{display:contents}[data-touch] .dials{position:absolute;left:var(--pl);top:var(--pt);width:33rem}[data-touch] .dials .hp{font-size:1.7rem}
+[data-touch] .tl{left:auto;right:var(--pr);top:calc(var(--pt) + 6.6rem);text-align:right}[data-touch] #score{font-size:4rem}
+[data-touch] #gate{display:none}[data-touch] #gate.live{display:block;position:absolute;right:var(--pr);bottom:calc(var(--pb) + 17rem);width:22.6rem}
 [data-form=land] .mid{top:3%}[data-form=land] #combo{font-size:5rem;min-height:5rem}[data-form=land] #still{top:16%}
 [data-form=land] .sheet{width:44rem;padding:2rem 2.6rem}[data-form=land] .sheet dl{margin:.8rem 0 1rem;gap:.2rem 1.4rem}[data-form=land] .sheet h2{font-size:2.8rem;margin-bottom:.6rem}[data-form=land] #overScore{font-size:4.8rem}
 [data-form=land] .sign{width:min(43%,43rem);max-height:calc(100% - 1.2rem);padding:1.8rem 2.2rem 1.6rem}
@@ -109,13 +115,9 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 
 [data-form=land] #about{display:none}[data-form=land] #go{position:sticky;bottom:-.2rem;z-index:1}
 
-/* Стоя: спидометр внизу между кнопками, меню листается, «Поехали» всегда на виду */
-[data-form=port] .dash{left:calc(var(--pl) + 19rem);right:calc(var(--pr) + 8.8rem);flex-direction:column;align-items:center;gap:.8rem}[data-form=port] .tacho{width:min(19rem,100%)}[data-form=port] #gate{position:fixed;right:var(--pr);bottom:calc(var(--pb) + 10.6rem);width:10rem;margin:0}
-[data-form=port] .mid{top:13%}[data-form=port] #still{top:22%}[data-form=port] #wrong{top:calc(var(--pt) + 7.6rem)}
-[data-form=port] #menu{pointer-events:auto;overflow-y:auto;top:27%;display:flex;flex-direction:column;gap:1rem;padding:0 1.2rem calc(var(--pb) + 8.4rem)}
-[data-form=port] .sign{position:static;transform:none;width:auto;max-height:none;flex:none;padding:2rem 2.4rem 1.8rem}[data-form=port] #garage{order:-1}
-[data-form=port] #go{position:fixed;z-index:3;left:1.6rem;right:1.6rem;bottom:var(--pb);width:auto;min-height:6.8rem;box-shadow:0 .6rem 2.4rem rgba(0,0,0,.5)}
-
+/* Стоя игры нет: просьба повернуть телефон закрывает всё */
+[data-form=port] #turn{display:grid;place-content:center;justify-items:center;gap:1rem;position:fixed;inset:0;z-index:9;background:var(--sign);text-align:center}#turn svg{width:14rem;fill:none;stroke:var(--go);stroke-width:1.2;stroke-linecap:round;animation:turn 2.4s ease-in-out infinite}#turn h2{font-size:4rem}#turn p{font-size:2rem}
+@keyframes turn{0%,25%{transform:rotate(90deg)}60%,100%{transform:none}}
 /* Сжатое меню телефона: подпись и выбор в одну строку, характеристики в два столбца */
 [data-touch] h1{font-size:4rem;margin-bottom:1.2rem}[data-touch] #terms fieldset{display:grid;grid-template-columns:9.6rem 1fr;align-items:center;margin-bottom:.9rem}[data-touch] #terms legend{float:left;margin:0;grid-column:1}
 [data-touch] #terms .row{grid-column:2}[data-touch] #terms .four{grid-template-columns:1fr 1fr;gap:.6rem}[data-touch] #terms label svg{display:none}[data-touch] #terms label span{font-size:1.7rem;min-height:4.8rem;padding:.4rem}[data-touch] #terms .four label span{min-height:4.4rem}
@@ -124,7 +126,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 [data-touch] #spec{grid-template-columns:auto 1fr;margin:.8rem 0;gap:.2rem 1.2rem;font-size:1.7rem}[data-touch] #garage .grip{margin-bottom:1rem}[data-touch] #best{margin-top:.6rem}
 .tip p{margin-bottom:1.2rem;font-size:1.8rem}.tip ol{margin:0 0 1.4rem;padding-left:2.4rem;font-size:1.8rem}.tip li+li{margin-top:.6rem}
 .share{text-align:center}
-@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+@media(prefers-reduced-motion:reduce){.pop,#turn svg{animation:none}}
 
 .quiet { background: none; border: 0; box-shadow: none; padding: .4rem; min-height: 0; color: inherit; opacity: .8; font: 500 1.5rem/1.2 inherit; font-family: inherit; text-decoration: underline; text-underline-offset: .3rem; cursor: pointer; }
 #credits { width: min(62rem, calc(100vw - 3.2rem)); max-height: calc(100vh - 4.8rem); overflow: auto; padding: 2.2rem 2.4rem; border: .3rem solid #fff; border-radius: 1.4rem; background: #0b4ea2; color: #fff; font-size: 1.7rem; line-height: 1.35; }

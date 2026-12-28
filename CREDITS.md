@@ -9,7 +9,7 @@
 | Мотор MGA45 | [Honda S2000, рядная четвёрка 2,0 л](<https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus>) | Y Racing | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | MGA45, холостой ход | Mini Cooper S 2019, контактный микрофон: [669618](https://freesound.org/people/TheLittleCrow/sounds/669618/) | TheLittleCrow | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Мотор FGT500 | V8 350, прогазовки; Chrysler, холостой ход: [238847](https://freesound.org/people/lonemonk/sounds/238847/), [240671](https://freesound.org/people/lonemonk/sounds/240671/) | lonemonk | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Мотор LDP | Прогазовки рядной четвёрки: [558844](https://freesound.org/people/DigPro120/sounds/558844/) | DigPro120 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Мотор LDP | Lada Niva, холостой ход и обороты: [187029](https://freesound.org/people/dobrymolodec/sounds/187029/) | dobrymolodec | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Отстрелы в выпуске | Audi R8, холостой ход и отстрелы: [457733](https://freesound.org/people/Jonas_Jocys/sounds/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Сигнал | Сигнал 1: [349922](https://freesound.org/people/DeVern/sounds/349922/) | DeVern | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Сигнал | Сигнал 2: [435497](https://freesound.org/people/etcd_09/sounds/435497/) | etcd_09 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |

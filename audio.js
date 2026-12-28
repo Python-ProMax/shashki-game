@@ -110,8 +110,9 @@
       this.mix(e.on, rpm, pull * (1 - 0.45 * cam), set);
       this.mix(e.off, rpm, rest * 0.55, set);
       this.mix(e.cam, rpm, pull * cam * 0.95, set);
-      set(this.tone.frequency, 1500 + 5200 * k * (0.35 + 0.65 * load) + 9000 * cam * load, 0.03);
-      set(this.bite.gain, 1 + 3 * k * load + 4 * cam * load, 0.03);
+      const soft = this.car === 'ldp' ? 0.6 : 1;   // мотор АвтоВАЗа звучит глуше: верх почти не раскрывается
+      set(this.tone.frequency, 1500 + soft * 5200 * k * (0.35 + 0.65 * load) + 9000 * cam * load, 0.03);
+      set(this.bite.gain, soft < 1 ? -2 : 1 + 3 * k * load + 4 * cam * load, 0.03);
       set(this.engine.gain, on * (p.wrecked ? 0 : LOUD[this.car] * (0.6 + 0.4 * k + 0.5 * cam * load)), p.wrecked ? 0.25 : 0.025);
 
       const boost = this.car === 'mga' ? clamp(p.boost, 0, 1) : 0, blow = this.car === 'fgt' ? 1 : 0;
@@ -121,6 +122,12 @@
         set(w.o.frequency, f, 0.02); set(w.f.frequency, f, 0.02);
         set(w.g.gain, p.wrecked ? 0 : on * blow * k * (0.25 + 0.75 * load) * (i ? 0.05 : 0.035), 0.05);
       });
+      // Вой коробки на первой и второй, по нему узнают вазовскую машину
+      if (this.car === 'ldp') {
+        const w = this.whine[1], f = rpm / 60 * 11;
+        set(w.o.frequency, f, 0.03); set(w.f.frequency, f, 0.03);
+        set(w.g.gain, p.wrecked || p.gear < 1 || p.gear > 2 ? 0 : on * k * (0.4 + 0.6 * load) * 0.022, 0.08);
+      }
       if (on && this.gasWas && !gas) this.lift(rpm, k, boost);
       this.gasWas = gas;
     }

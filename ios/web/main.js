@@ -24,7 +24,7 @@
     easy: 'Коробка переключается сама. Машин на дороге меньше, удары слабее.',
     medium: 'Коробка переключается сама. Обычный поток, очки ×1,5.',
     hard: { manual: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', robot: 'Передачи стрелками: ↑ выше, ↓ ниже. Поток плотный, очки ×2.', auto: 'Автомат переключается сам. Поток плотный, очки ×2.' },
-    hardcore: 'Одно касание машины, и заезд окончен. Рычаг водите стрелками, как в настоящей механике. Очки ×3.'
+    hardcore: 'Одно касание машины, и заезд окончен. Рычаг водите сами по прорезям, как в настоящей механике. Очки ×3.'
   };
 
   let view;
@@ -38,7 +38,7 @@
   }
 
   let world, me, state = 'menu', last = 0, acc = 0, overT = 0, seed = Date.now() % 1e9;
-  const STEP = 1 / 120, dash = new ShashkiDash($('dial'), $('gate'));
+  const STEP = 1 / 120, dash = new ShashkiDash($('dial'), $('speedo'), $('gate'), (col, row) => state === 'play' && world.lever(me, col, row));
 
   function build(playing) {
     world = new World({ mode: pick.mode, weather: pick.weather, level: playing ? pick.level : 'medium', seed: seed++ });
@@ -57,7 +57,7 @@
     $('menu').hidden = s !== 'menu'; $('hud').hidden = s === 'menu'; $('pause').hidden = s !== 'pause'; $('over').hidden = s !== 'over';
     if (s !== 'play') $('hint').hidden = true;
     if (s === 'pause') sound.hush();
-    release();
+    release(); size();
   }
 
   function start() { sound.start(); build(true); setState('play'); $('scene').focus({ preventScroll: true }); hint(); }
@@ -105,12 +105,12 @@
   sound.muted = store.get('mute', false); muteUI(sound.muted);
 
   // ——— Управление: по расположению клавиш, поэтому русская раскладка не мешает ———
-  const held = new Set(), touch = { left: 0, right: 0, brake: 0 };
+  const held = new Set(), touch = { left: 0, right: 0, gas: 0, brake: 0 }, fingers = new Map();
   const keys = { left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], gas: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown', 'Space'] };
   const used = new Set(Object.values(keys).flat()), stickKeys = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
   // Когда коробку переключает игрок, стрелки двигают рычаг, а машина управляется только WASD.
   const byHand = () => me.stick !== 'auto';
-  function release() { held.clear(); touch.left = touch.right = touch.brake = 0; }
+  function release() { held.clear(); fingers.clear(); press(); }
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (state === 'play' && byHand() && stickKeys[e.code]) { if (!e.repeat) world.shift(me, stickKeys[e.code]); e.preventDefault(); return; }
@@ -144,19 +144,26 @@
   for (const b of document.querySelectorAll('.full')) b.addEventListener('click', full);
   $('fsOk').onclick = () => { $('fsTip').hidden = true; if (state === 'pause') $('pause').hidden = false; };
   for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, () => { if (fullEl() || alone) root.dataset.full = '1'; else delete root.dataset.full; });
-  for (const b of document.querySelectorAll('[data-hold]')) {
-    const k = b.dataset.hold;
-    b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); touch[k] = 1; });
-    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, () => { touch[k] = 0; });
-    b.addEventListener('contextmenu', e => e.preventDefault());
+  // Руль и педали: палец можно не отрывать, а сдвинуть на соседнюю кнопку. На стыке педалей нажаты обе
+  function press() {
+    for (const k in touch) touch[k] = 0;
+    for (const held of fingers.values()) for (const k of held) touch[k] = 1;
+    for (const b of document.querySelectorAll('[data-hold]')) b.classList.toggle('down', !!touch[b.dataset.hold]);
+  }
+  for (const zone of document.querySelectorAll('[data-zone]')) {
+    const [a, b] = zone.dataset.zone.split(' '), seam = a === 'gas' ? 0.07 : 0;
+    const feel = e => { const r = zone.getBoundingClientRect(), q = (e.clientX - r.left) / r.width - 0.5; fingers.set(e.pointerId, Math.abs(q) < seam ? [a, b] : [q < 0 ? a : b]); press(); };
+    zone.addEventListener('pointerdown', e => { e.preventDefault(); zone.setPointerCapture(e.pointerId); feel(e); });
+    zone.addEventListener('pointermove', e => { if (fingers.has(e.pointerId)) feel(e); });
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(ev, e => { if (fingers.delete(e.pointerId)) press(); });
+    zone.addEventListener('contextmenu', e => e.preventDefault());
   }
   for (const b of document.querySelectorAll('[data-shift]')) { b.addEventListener('pointerdown', e => { e.preventDefault(); if (state === 'play') world.shift(me, b.dataset.shift); }); b.addEventListener('contextmenu', e => e.preventDefault()); }
   function readInput() {
     const on = n => keys[n].some(k => held.has(k)) ? 1 : 0, I = me.input;
     I.steer = clamp(on('right') + touch.right - on('left') - touch.left, -1, 1);
     I.brake = Math.max(on('brake'), touch.brake);
-    // На телефоне газ нажат всегда, кроме торможения; стоя на тормозе, мотор раскручивается
-    I.gas = root.dataset.touch ? (I.brake && me.vs > 1 ? 0 : 1) : on('gas');
+    I.gas = Math.max(on('gas'), touch.gas);
   }
 
   // ——— Табло ———
@@ -169,7 +176,7 @@
   }
   function hint() {
     const el = $('hint'); el.hidden = false;
-    $('stickHint').textContent = me.stick === 'gate' ? 'Рычаг стрелками, по схеме справа. Из 1 во 2: ↓. Из 2 в 3: → ↑. Из 3 во 2: ← ↓.' : me.stick === 'line' ? 'Передачи стрелками: ↑ выше, ↓ ниже.' : '';
+    $('stickHint').textContent = me.stick === 'gate' ? (root.dataset.touch ? 'Возьми ручку рычага пальцем и веди по прорезям. Вбок только через нейтраль.' : 'Рычаг ведёшь мышью или стрелками. Из 1 во 2: ↓. Из 2 в 3: → ↑. Из 3 во 2: ← ↓.') : me.stick === 'line' ? (root.dataset.touch ? 'Передачи кнопками над педалями.' : 'Передачи стрелками: ↑ выше, ↓ ниже.') : '';
     clearTimeout(hint.t); hint.t = setTimeout(() => { el.hidden = true; }, me.stick === 'gate' ? 11000 : 6500);
   }
   function drain() {
@@ -223,13 +230,15 @@
     if (state !== 'menu') hud();
     sound.update(me, pick.weather, state === 'play', view.cam.gust);
   }
-  // Масштаб интерфейса под экран: раскладка нарисована для листа 1000×470 лёжа и 500×880 стоя, --z сжимает её до экрана.
+  // Масштаб интерфейса под экран: на телефоне меню нарисовано для листа 1080×510, а заезд для 1320×610, --z сжимает лист до экрана.
   // На компьютере крупнее обычного только на очень больших мониторах
   function size() {
     const w = innerWidth, h = innerHeight, fit = (a, b, lo, hi) => clamp(Math.min(w / a, h / b), lo, hi);
-    const form = !root.dataset.touch ? 'desk' : w > h ? 'land' : 'port';
+    const form = !root.dataset.touch ? 'desk' : w > h ? 'land' : 'port', drive = state === 'play' || state === 'pause';
     root.dataset.form = form;
-    root.style.setProperty('--z', (form === 'land' ? fit(1000, 470, 0.58, 1.5) : form === 'port' ? fit(500, 880, 0.58, 1.5) : Math.max(1, h / 1100) * fit(1100, 700, 0.6, 1)).toFixed(3));
+    root.style.setProperty('--z', (form === 'desk' ? Math.max(1, h / 1100) * fit(1100, 700, 0.6, 1) : drive ? fit(1320, 610, 0.5, 1.3) : fit(1080, 510, 0.5, 1.4)).toFixed(3));
+    // Телефон держат стоя: игра только горизонтальная, ждём поворота
+    if (form === 'port' && state === 'play') pause();
     view.resize(w, h);
   }
   addEventListener('resize', size); size();
