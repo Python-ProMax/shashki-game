@@ -70,7 +70,7 @@
     };
     const mat = gain => new THREE.ShaderMaterial({
       uniforms: Object.assign({ gain: { value: gain } }, U), side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-      vertexShader: 'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+      vertexShader: `varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);${gain === 1 ? 'gl_Position.z=gl_Position.w*.99999;' : ''}}`,
       fragmentShader: `varying vec3 d;uniform sampler2D pan,hillT;uniform vec3 low,tint,sunC,sun,hillC;uniform float cover,night,hill,t,gain;
         ${SPHERE}
         float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -92,7 +92,8 @@
         }`
     });
     view.sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 32), mat(1));
-    view.sky.frustumCulled = false; view.sky.renderOrder = -5; view.scene.add(view.sky);
+    view.sky.frustumCulled = false; view.sky.renderOrder = 5;   // после всего непрозрачного: небо считается только там, где его видно
+     view.scene.add(view.sky);
     view.envScene = new THREE.Scene();
     view.envMat = mat(1.25); view.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(50, 32, 20), view.envMat));
     view.envGround = new THREE.Mesh(new THREE.CircleGeometry(49, 24).rotateX(-Math.PI / 2).translate(0, -2, 0), new THREE.MeshBasicMaterial());
@@ -126,6 +127,7 @@
   function roadMaterial(view, road, weather) {
     const snow = weather === 'snow', wet = weather === 'rain', data = { data: true };
     const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0, envMapIntensity: view.look.env });
+    if (weather === 'clear') m.defines.MATTE = '';
     const U = snow
       ? { snowT: { value: tex('snow') }, normT: { value: tex('snowN', data) }, highT: { value: tex('snowH', { data: true, mip: false, aniso: 1 }) } }
       : { roadT: { value: tex('road') }, stoneT: { value: tex('stones') }, normT: { value: tex('stonesN', data) }, wetT: { value: tex('wet', data) } };
@@ -196,9 +198,14 @@
       view.scene.remove(view.land);
       view.land.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !o.userData.keep) o.geometry.dispose(); if (o.material) { const t = o.material.map; if (t && !t.userData.shared) t.dispose(); o.material.dispose(); } });
     }
+    view.spans = [];
     const land = view.land = new THREE.Group(), snow = weather === 'snow', wet = weather === 'rain', L = view.look, night = view.night;
-    const std = o => new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, envMapIntensity: L.env }, o));
-    const put = (g, m, shadow) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.castShadow = !!shadow; o.frustumCulled = false; land.add(o); return o; };
+    const std = o => {
+      const m = new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.9, envMapIntensity: L.env }, o));
+      if (m.roughness > 0.7) m.defines.MATTE = '';   // шероховатому не нужен отдельный поиск отражения, см. tune
+      return m;
+    };
+    const put = (g, m, shadow) => { const o = new THREE.Mesh(g, m); o.receiveShadow = true; o.renderOrder = m === mat || m.fog === false ? 3 : 0; o.castShadow = !!shadow; o.frustumCulled = false; land.add(o); return o; };
     const x0 = road.railLeft - 0.6, x1 = road.railRight + 0.6;
 
     // Полотно. Вторая компоновка дороги уже: встречная половина картинки сдвигается к своей
@@ -206,7 +213,7 @@
     view.roadShift.value = 0; view.snowLand = null;
     if (snow) {
       // Рельеф: чем ближе к камере, тем чаще сетка. Она едет за камерой шагами по 4 м, поэтому форма не дрожит
-      const g = view.snowLand = new THREE.Group(), low = view.lowEnd, zones = [[-16, 10, low ? 0.25 : 0.125, low ? 0.16 : 0.085], [-64, -16, 0.5, 0.15], [-360, -64, 4, 0.36]];
+      const g = view.snowLand = new THREE.Group(), low = view.lean, zones = [[-16, 10, low ? 0.25 : 0.125, low ? 0.16 : 0.085], [-64, -16, 0.5, 0.15], [-360, -64, 4, 0.36]];
       for (const [a, b, dz, dx] of zones) for (const [l, r, shift] of halves) { const o = put(grid(steps(l, r, dx), steps(a, b, dz), shift), mat); land.remove(o); g.add(o); }
       const under = put(new THREE.PlaneGeometry(x1 - x0, 380).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, -0.03, -175), std({ color: 0x8c979f })); land.remove(under); g.add(under);
       land.add(g);
@@ -237,7 +244,7 @@
         P.push(right ? x1 + xs[i] : x0 - xs[i], landY(right, xs[i], z, snow), z); U.push(xs[i], 0);
         if (i && j) { const a = k - n - 1, b = k - n, c = k - 1; if (right) I.push(a, b, c, b, k, c); else I.push(a, c, b, b, c, k); }
       }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); put(g, field);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); put(g, field).renderOrder = 4;
     }
 
     // ——— Вещи у дороги ———
@@ -348,6 +355,24 @@
     const D = window.ShashkiNature[name], g = new THREE.BufferGeometry(), f = (k, a, n) => g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
     f('position', D.p, 3); f('normal', D.n, 3); f('uv', D.t, 2); f('color', D.c.flatMap(v => [v, v, v]), 3); return g;
   }
+  // Крона для дали: каждая третья карточка, но крупнее
+  function sparse(geo) {
+    const g = new THREE.BufferGeometry(), n = geo.attributes.position.count / 6, keep = [];
+    const wood = k => { const p = geo.attributes.position; let lo = 9, hi = -9; for (let i = 0; i < 6; i++) { lo = Math.min(lo, p.getY(k * 6 + i)); hi = Math.max(hi, p.getY(k * 6 + i)); } return lo < 0.05 && hi > 1.2; };
+    for (let k = 0; k < n; k++) if (wood(k)) keep.push([k, 1]); else if (k % 3 === 0) keep.push([k, 1.7]);
+    for (const [name, a] of Object.entries(geo.attributes)) {
+      const s = a.itemSize, out = new Float32Array(keep.length * 6 * s);
+      keep.forEach(([k, big], q) => {
+        for (let c = 0; c < s; c++) {
+          let mid = 0; for (let i = 0; i < 6; i++) mid += a.getComponent(k * 6 + i, c) / 6;
+          for (let i = 0; i < 6; i++) { const v = a.getComponent(k * 6 + i, c); out[(q * 6 + i) * s + c] = name === 'position' ? mid + (v - mid) * big : v; }
+        }
+      });
+      g.setAttribute(name, new THREE.BufferAttribute(out, s));
+    }
+    return g;
+  }
+
   // Деревья, кусты и трава одинаковые в каждом отрезке, поэтому стык не виден
   function plants(view, { x0, x1, inst, std, snow }) {
     const R = rng(21), pines = [], birches = [], bushes = [], grass = [], twin = (list, e) => list.push(e, Object.assign({}, e, { z: e.z - PERIOD }));
@@ -360,7 +385,7 @@
       twin(list, e);
     }
     // Трава гуще у дороги и растёт пятнами
-    for (let i = 0; i < (view.lowEnd ? 2600 : 6200); i++) {
+    for (let i = 0; i < (view.lean ? 2600 : 6200); i++) {
       const right = R() < 0.55, off = 2.0 + Math.pow(R(), 1.7) * 34, z = -R() * PERIOD, patch = Math.sin(z * 0.11 + off * 0.35) + Math.sin(z * 0.043 + (right ? 2 : 5));
       if (patch < -0.7 && R() < 0.8) continue;
       const k = (snow ? 0.45 : 0.62) + R() * 0.55 + Math.min(0.4, off * 0.02);
@@ -377,7 +402,15 @@
           .replace('#include <color_fragment>', `#include <color_fragment>\n${snow ? `diffuseColor.rgb*=vec3(${name === 'birch' ? '.42,.36,.36' : name === 'grass' ? '.75' : '.6,.62,.66'});diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.91,.96),${name === 'grass' ? '.55' : '.42'}*smoothstep(-.25,.7,normalize(vNormal).y+.35));` : ''}`);
       };
       m.customProgramCacheKey = () => name + snow;
-      const o = inst(plantGeo(name), m, list, shadow); if (name === 'grass') view.grass = o;
+      // Показываем только то, что рядом с камерой, а вдали крона из крупных карточек: их втрое меньше
+      const span = (geo, from, to, cast) => {
+        const o = inst(geo, m, list, cast); o.renderOrder = 1; o.count = 0;
+        view.spans.push({ o, z: list.map(e => e.z), all: o.instanceMatrix.array.slice(), tint: o.instanceColor.array.slice(), from, to, at: null });
+      };
+      list.sort((a, b) => b.z - a.z);
+      const geo = plantGeo(name);
+      if (name === 'grass') span(geo, 8, view.lean ? -75 : -150, false);
+      else { span(geo, 34, -100, shadow); span(sparse(geo), -100, -1e4, false); }
     };
     plant('spruce', pines, 0.004, true); plant('birch', birches, 0.009, true); plant('bush', bushes, 0.02, true); plant('grass', grass, 0.09, false);
   }
@@ -390,8 +423,35 @@
       if (c.near[0].visible !== near) for (const o of c.near) o.visible = near;
       const f = seen && !near; if (c.far[0].visible !== f) for (const o of c.far) o.visible = f;
     }
+    // Растения отсортированы по дороге: в видеокарту уходит только нужный отрезок, обновляется раз в 6 м
+    for (const s of view.spans) {
+      if (s.at !== null && Math.abs(z - s.at) < 6) continue;
+      s.at = z; const a = s.z, top = s.from + 6, end = Math.max(s.to, -far) - 6; let i = 0; while (i < a.length && a[i] + z > top) i++;
+      let j = i; while (j < a.length && a[j] + z > end) j++;
+      s.o.instanceMatrix.array.set(s.all.subarray(i * 16, j * 16)); s.o.instanceColor.array.set(s.tint.subarray(i * 3, j * 3));
+      s.o.count = j - i; s.o.visible = j > i;
+      for (const [b, n] of [[s.o.instanceMatrix, 16], [s.o.instanceColor, 3]]) { b.clearUpdateRanges?.(); b.addUpdateRange?.(0, (j - i) * n); b.needsUpdate = true; }
+    }
     if (view.snowLand) { const s = Math.round(-z / 4) * 4; view.snowLand.position.z = s; view.roadShift.value = s; }
   }
+
+  // Правки стандартных шейдеров: тот же вид, но дешевле.
+  // Тень: если четыре крайние пробы совпали, это не край тени, и остальные двенадцать не нужны.
+  function tune() {
+    const C = THREE.ShaderChunk, swap = (k, a, b) => { if (!C[k].includes(a)) console.error('шейдер three.js изменился:', k); C[k] = C[k].replace(a, b); };
+    swap('shadowmap_pars_fragment', /uv -= f \* texelSize;\s*shadow = \(/.exec(C.shadowmap_pars_fragment)?.[0] || '?', `uv -= f * texelSize;
+      float far4 = texture2DCompare(shadowMap, uv - texelSize, shadowCoord.z) + texture2DCompare(shadowMap, uv + vec2(2.0 * dx, -dy), shadowCoord.z)
+        + texture2DCompare(shadowMap, uv + vec2(-dx, 2.0 * dy), shadowCoord.z) + texture2DCompare(shadowMap, uv + 2.0 * texelSize, shadowCoord.z);
+      if (far4 < 0.5 || far4 > 3.5) shadow = far4 * 0.25; else shadow = (`);
+    // Матовое отражает небо почти так же, как рассеивает: берём уже найденное
+    swap('lights_fragment_maps', 'radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );', `
+      #ifdef MATTE
+        radiance += iblIrradiance * RECIPROCAL_PI;
+      #else
+        radiance += getIBLRadiance( geometryViewDir, geometryNormal, material.roughness );
+      #endif`);
+  }
+  tune();
 
   window.ShashkiScenery = { PERIOD, BEHIND, split, tex, canvas, makeSky, setSky, buildRoad, update, snowHeight, SPHERE, busy: () => waiting.size };
 })();

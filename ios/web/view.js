@@ -75,11 +75,11 @@
   // ——— Сцена ———
   class View {
     constructor(el) {
-      this.renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });
+      this.renderer = new THREE.WebGLRenderer({ canvas: el, antialias: false, powerPreference: 'high-performance' });
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      this.ratio = Math.min(2, window.devicePixelRatio || 1);
+      this.gfx = 'mid'; this.cut = 1; this.ratio = 1;
       this.scene = new THREE.Scene();
       this.camera = new THREE.PerspectiveCamera(62, 1, 0.2, 2200);
       this.cam = { x: 5, mode: 0, roll: 0 }; this.calmCamera();
@@ -89,6 +89,45 @@
       this.meshes = new Map(); this.pool = {}; this.paints = {};
       this.wind = { value: 0 }; this.roadShift = { value: 0 }; this.makeStars(); Scenery.makeSky(this); this.makeLights(); this.makeGlow(); this.makeDecals(); this.makeUnder(); this.V = new THREE.Vector3(); this.makePuffs(); this.makeMarks(); this.makeFall(); this.makePlayer();
       this.slow = 0; this.frames = 0;
+    }
+
+    // Качество: сколько точек рисовать, сколько проб у смаза, какой подробности тени. На телефоне точек меньше: экран мельче
+    setGfx(name) {
+      const phone = matchMedia('(pointer: coarse)').matches, G = { high: [phone ? 1.8e6 : 5.6e6, 12, 2048], mid: [phone ? 1.05e6 : 3e6, phone ? 7 : 9, 2048], low: [phone ? 0.7e6 : 1.5e6, 5, 1024] }[name] || null;
+      if (!G || name === this.gfx && this.budget) return;
+      this.gfx = name; [this.budget, this.taps] = G; this.cut = 1; this.slow = this.frames = 0; this.was = 0; this.settled = name === 'high';
+      this.lean = name === 'low'; this.key = ''; if (this.blur) { this.blur.dispose(); this.blur = null; }
+      const S = this.sun.shadow; if (S.mapSize.x !== G[2]) { S.mapSize.set(G[2], G[2]); if (S.map) { S.map.dispose(); S.map = null; } }
+      if (this.w) this.resize(this.w, this.h);
+    }
+
+    // Всё, что понадобится в заезде, готовим заранее: иначе новая машина в потоке или первый дым останавливают кадр на десятую секунды
+    warm() {
+      if (!this.pool.sedan) for (const type in window.ShashkiModels) {
+        const D = window.ShashkiModels[type]; if (!D.axles) continue;
+        const list = this.pool[type] = [];
+        for (let i = 0; i < 6; i++) { const m = this.buildCar(type, PAINTS[i % PAINTS.length]); m.visible = false; m.userData.type = type; this.scene.add(m); list.push(m); }
+        for (const [part] of D.axles) this.wheelSet(type, part);
+      }
+      const M = this.mats(), box = new THREE.BoxGeometry(0.01, 0.01, 0.01), extra = new THREE.Group(), shown = [this.air, this.rain, this.snow].map(o => [o, o.visible]);
+      const tinted = box.clone(); tinted.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
+      for (const m of [M.glass, M.chrome, M.headOn, M.headOff, M.tailOn, M.tailOff, M.tailStop, this.paint(PAINTS[0]), M.trim]) for (const s of [false, true]) { const o = new THREE.Mesh(m === M.trim ? tinted : box, m); o.castShadow = o.receiveShadow = s; o.frustumCulled = false; extra.add(o); }
+      extra.position.set(0, 1, -5); this.scene.add(extra); this.air.visible = true;
+      const wheels = Object.values(this.rolling || {}); for (const s of wheels) { s.begin(); s.put(0, 0.4, -6, 0, 0, 60, false); s.end(); }
+      this.camera.position.set(0, 2, 6); this.camera.lookAt(0, 1, -9); this.camera.updateMatrixWorld();
+      this.draw(0.01, 30, 0, null, []);
+      this.scene.remove(extra); box.dispose(); tinted.dispose(); shown.forEach(([o, v]) => { o.visible = v; }); for (const s of wheels) { s.begin(); s.end(); }
+    }
+
+    draw(time, v, vx, hero, cars) {
+      this.blur = this.blur || new ShashkiBlur(this.renderer, this.taps);
+      this.blur.render(this.scene, this.camera, time, v, vx, hero, cars);
+    }
+
+    wheelSet(type, part) {
+      const sets = this.rolling || (this.rolling = {}), key = type + part;
+      if (!sets[key]) { sets[key] = new window.ShashkiWheels(this.renderer, modelGeo(type, part ? 'wheelR' : 'wheelF').trim, this.mats().trim, 48, 128); this.scene.add(sets[key].group); }
+      return sets[key];
     }
 
     // Звёзды: случайные точки на небесной сфере, часть собрана в полосу Млечного Пути, яркие редки.
@@ -256,7 +295,7 @@
       const M = this.mats(), g = new THREE.Group(), set = { body: [], head: [], tail: [], lod: [] };
 
       for (const name of window.ShashkiModels[type + '_lo'] ? [type, type + '_lo'] : [type]) {
-        const G = modelGeo(name, 'body'), part = new THREE.Group(), add = (k, mat) => { const m = new THREE.Mesh(G[k], mat); m.castShadow = k !== 'head' && k !== 'tail'; m.receiveShadow = k === 'trim'; part.add(m); return m; };
+        const G = modelGeo(name, 'body'), part = new THREE.Group(), add = (k, mat) => { const m = new THREE.Mesh(G[k], mat); m.castShadow = k !== 'head' && k !== 'tail' && !name.endsWith('_lo'); m.receiveShadow = k === 'trim'; part.add(m); return m; };
         set.body.push(add('paint', this.paint(color))); add('glass', M.glass); add('trim', M.trim); if (G.chrome) add('chrome', M.chrome); set.head.push(add('head', M.headOff)); set.tail.push(add('tail', M.tailOff));
         set.lod.push(part); g.add(part);
       }
@@ -310,7 +349,7 @@
       this.scene.fog = new THREE.Fog(L.low, L.near, L.far);
       this.renderer.toneMappingExposure = this.night ? 1.35 : weather === 'snow' ? 0.88 : 0.95;
       this.sun.color.set(L.sun); this.sun.intensity = L.sunI;
-      this.sun.castShadow = weather === 'clear' && !this.lowEnd;
+      this.sun.castShadow = weather === 'clear';
       this.hemi.color.set(L.low).lerp(col(0xffffff), 0.35); this.hemi.groundColor.set(L.ground).multiplyScalar(0.6); this.hemi.intensity = L.hemi;
       this.beam.intensity = this.night ? 300 : 0; this.beam.visible = this.night;
       this.glowU.fade.value = weather === 'clear' ? 0.0022 : 0.006;
@@ -321,6 +360,7 @@
       const fall = weather === 'rain' ? this.rain : this.snow;
       fall.material.uniforms.col.value.set(weather === 'rain' ? (this.night ? 0x7e90a8 : 0xc7d3da) : (this.night ? 0xa9b8cc : 0xffffff));
       Scenery.buildRoad(this, road, weather);
+      if (this.w) { Scenery.update(this); this.warm(); }
     }
 
     vehicle(c) {
@@ -338,10 +378,9 @@
 
     // Колёса ближних машин потока: общий набор на каждый вид колеса, путь переводится в угол по радиусу
     rollCar(c, x, z, turn, path) {
-      const sets = this.rolling || (this.rolling = {}), cs = Math.cos(turn), sn = Math.sin(turn);
+      const cs = Math.cos(turn), sn = Math.sin(turn);
       for (const [part, wx, r, wz] of window.ShashkiModels[c.type].axles) {
-        const key = c.type + part, set = sets[key] || (sets[key] = new window.ShashkiWheels(this.renderer, modelGeo(c.type, part ? 'wheelR' : 'wheelF').trim, this.mats().trim, 48));
-        if (!set.group.parent) this.scene.add(set.group);
+        const set = this.wheelSet(c.type, part);
         for (const s of [-1, 1]) set.put(x + s * wx * cs + wz * sn, r, z - s * wx * sn + wz * cs, turn, path / r, c.v / r, s < 0);
       }
     }
@@ -350,6 +389,7 @@
 
     resize(w, h) {
       this.w = w; this.h = h;
+      this.ratio = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(this.budget / (w * h))) * this.cut;
       this.renderer.setPixelRatio(this.ratio); this.renderer.setSize(w, h, false);
       this.camera.aspect = w / h;
     }
@@ -493,11 +533,8 @@
       this.decals.count = this.decalN; this.decals.instanceMatrix.needsUpdate = true; this.decals.instanceColor.needsUpdate = true;
       // Выдержка растёт вместе со скоростью: до 30 км/ч её нет, на 100 км/ч смаз лёгкий, на 200 сильный; разгон добавляет ещё
       const fast = clamp((v - 8) / 60, 0, 1.2), open = this.calm || opt.menu || this.noBlur ? 0 : 0.021 * Math.pow(fast, 1.25) * (1 + 0.35 * clamp(this.cam.g, 0, 1));
-      if (open > 0.0004) {
-        this.blur = this.blur || new ShashkiBlur(this.renderer, matchMedia('(pointer: coarse)').matches ? 7 : 12);
-        this.blur.render(this.scene, this.camera, open, v, p.vx, this.hero.visible && { x: px, yaw: -this.hero.rotation.y, w: this.heroT.w, h: this.heroT.h, l: this.heroT.l }, boxes);
-      } else this.renderer.render(this.scene, this.camera);
-      this.adapt(dt);
+      this.draw(open > 0.0004 ? open : 0, v, p.vx, this.hero.visible && { x: px, yaw, w: this.heroT.w, h: this.heroT.h, l: this.heroT.l }, boxes);
+      if (!opt.menu) this.adapt(dt);
     }
 
     updatePuffs(ps, dt, night) {
@@ -563,16 +600,17 @@
       this.glowU.scale.value = this.h * this.ratio / (2 * Math.tan(fov * Math.PI / 360));
     }
 
-    // Если кадры идут медленно, снижаем разрешение, затем отключаем размытие, затем тени.
+    // Если кадров меньше шестидесяти, снижаем разрешение по шагам. Не помогло, значит, дело не в видеокарте
+    // (например, телефон в режиме экономии сам держит 30 кадров), и чёткость возвращается.
     adapt(dt) {
-      if (dt <= 0 || dt > 0.2) return;
+      if (this.settled || dt <= 0 || dt > 0.2 || document.hidden) return;
       this.slow += dt; this.frames++;
-      if (this.frames < 90) return;
+      if (this.frames < 100) return;
       const avg = this.slow / this.frames; this.slow = this.frames = 0;
-      if (avg < 0.024 || document.hidden) return;
-      if (this.ratio > 0.8) { this.ratio = Math.max(0.75, this.ratio * 0.8); this.resize(this.w, this.h); }
-      else if (!this.noBlur) this.noBlur = true;
-      else if (!this.lowEnd) { this.lowEnd = true; this.sun.castShadow = false; this.key = ''; this.setScene(this.road, this.weather, this.night ? 'night' : 'day'); }
+      if (this.was && avg > this.was * 0.95) { this.cut = Math.min(1, this.cut / 0.85); this.settled = true; this.resize(this.w, this.h); return; }
+      if (avg < 0.0188) { this.was = 0; return; }
+      if (this.cut < 0.55) { this.settled = true; return; }
+      this.was = avg; this.cut *= 0.85; this.resize(this.w, this.h);
     }
   }
   window.ShashkiView = View;

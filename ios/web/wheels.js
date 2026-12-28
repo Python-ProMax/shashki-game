@@ -1,11 +1,11 @@
 // Колёса: крутятся по-настоящему, а на скорости рисунок диска смазывается, как на снимке с выдержкой в один кадр.
 // Спицы, которые за кадр уходят дальше соседней, без этого кажутся рваными или едут назад.
 (function () {
-  const SIZE = 256, ARCS = [0.1, 0.3, 0.9, Math.PI * 2], SHUTTER = 1 / 62;   // смаз в радианах для четырёх картинок и выдержка в секундах
+  const ARCS = [0.1, 0.3, 0.9, Math.PI * 2], SHUTTER = 1 / 62;   // смаз в радианах для четырёх картинок и выдержка в секундах
   const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
   // Снимок колеса с лица: диск без шины. Возвращает яркость в линейных единицах и радиус диска.
-  function shoot(renderer, geo) {
+  function shoot(renderer, geo, SIZE) {
     const p = geo.attributes.position, c = geo.attributes.color, tyre = new THREE.Color(0x17191b);
     let rim = 0, out = -9;
     for (let i = 0; i < p.count; i++) if (Math.abs(c.getX(i) - tyre.r) + Math.abs(c.getZ(i) - tyre.b) > 0.002) rim = Math.max(rim, Math.hypot(p.getY(i), p.getZ(i)));
@@ -18,11 +18,11 @@
     renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(target); renderer.clear(); renderer.render(scene, cam);
     renderer.readRenderTargetPixels(target, 0, 0, SIZE, SIZE, data);
     renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = shadows; target.dispose(); mat.dispose();
-    return { data, rim, out };
+    return { data, rim, out, SIZE };
   }
 
   // Четыре степени смаза в одной картинке 2 на 2: усредняем вдоль окружности
-  function smear({ data }) {
+  function smear({ data, SIZE }) {
     const RN = SIZE / 2, AN = 720, polar = new Float32Array(RN * AN * 3), h = SIZE / 2;
     for (let r = 0; r < RN; r++) for (let a = 0; a < AN; a++) {
       const t = a / AN * Math.PI * 2, x = clamp(Math.round(h + Math.cos(t) * (r + 0.5) - 0.5), 0, SIZE - 1), y = clamp(Math.round(h + Math.sin(t) * (r + 0.5) - 0.5), 0, SIZE - 1), i = (y * SIZE + x) * 4, o = (r * AN + a) * 3;
@@ -66,8 +66,8 @@
 
   // Набор одинаковых колёс: сами колёса и смазанные диски поверх спиц
   class WheelSet {
-    constructor(renderer, geo, mat, count) {
-      const [turning, fixed] = split(geo), face = shoot(renderer, turning);
+    constructor(renderer, geo, mat, count, size = 256) {
+      const [turning, fixed] = split(geo), face = shoot(renderer, turning, size);
       this.n = 0; this.group = new THREE.Group();
       this.solid = new THREE.InstancedMesh(turning, mat, count); this.solid.castShadow = true;
       const disc = new THREE.CircleGeometry(face.rim, 40).rotateY(Math.PI / 2).translate(face.out + 0.006, 0, 0);

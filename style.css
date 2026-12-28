@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:4.4rem;touch-action:
 h1{font-size:5rem;font-weight:800;line-height:.95;margin-bottom:1rem}
 legend{font-size:1.7rem;padding:0;margin-bottom:.6rem}
 fieldset{margin-bottom:1.2rem}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr);gap:.5rem}.four label span{font-size:1.55rem;padding:.7rem .2rem}.cars{gap:.4rem}.cars label span{font-size:1.35rem;letter-spacing:-.02em;padding:.6rem 0}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr);gap:.5rem}.four label span{font-size:1.55rem;padding:.7rem .2rem}.cars{gap:.4rem}.cars label span{font-size:1.24rem;letter-spacing:-.03em;padding:.6rem 0}
 label{position:relative;cursor:pointer}
 label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 label span{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-height:4.4rem;padding:.7rem .6rem;border-radius:.9rem;background:var(--deep);font-size:1.7rem;font-weight:700;line-height:1.1;text-align:center}
@@ -61,7 +61,7 @@ label svg{width:4.2rem;height:2.6rem;fill:none;stroke:currentColor;stroke-width:
 #hint p+p{margin-top:.6rem}#hint .mob{display:none}
 kbd{font:inherit;font-weight:700;display:inline-block;min-width:2.5rem;padding:0 .6rem;margin-left:.8rem;border-radius:.5rem;background:var(--white);color:#122}kbd+kbd{margin-left:.2rem}
 .dash{position:absolute;right:var(--pr);bottom:var(--pb);display:flex;align-items:flex-end;gap:1.4rem;text-shadow:none}
-.dials{width:26rem}.dials svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 .4rem 1.2rem rgba(0,0,0,.45))}.dials .hp{margin:.6rem 0 0}
+.dials{width:26rem}.dials svg{display:block;width:100%;overflow:visible;border-radius:50%;box-shadow:0 .4rem 1.6rem rgba(0,0,0,.4)}.dials .hp{margin:.6rem 0 0}
 #gate{width:15rem;filter:drop-shadow(0 .5rem 1.2rem rgba(0,0,0,.45))}#gate.live{pointer-events:auto;cursor:grab;touch-action:none}#gate.grab{cursor:grabbing}
 .bezel{fill:#c3c9ce}.face{fill:#0d1014}.tick{stroke:#e9edf0;stroke-width:1.6}.tick.big{stroke-width:4}.tick.hot{stroke:#ff4a3d}
 .red,.cam{fill:none;stroke-width:9}.red{stroke:#d5261a}.cam{stroke:rgba(255,210,31,.38)}

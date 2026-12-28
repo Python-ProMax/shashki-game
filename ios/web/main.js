@@ -10,7 +10,7 @@
     const fresh = v => JSON.parse(JSON.stringify(v).replace(/\bbars\b/g, 'mga').replace(/\bgrom\b/g, 'fgt'));
     store.set('pick', fresh(store.get('pick', {}))); store.set('best', fresh(store.get('best', {}))); store.set('names', 1);
   }
-  const pick = Object.assign({ mode: 'barrier', weather: 'clear', time: 'day', level: 'medium', car: 'hnx' }, store.get('pick', {}));
+  const pick = Object.assign({ mode: 'barrier', weather: 'clear', time: 'day', level: 'medium', car: 'hnx', gfx: 'mid' }, store.get('pick', {}));
   let best = store.get('best', {});
   const key = () => [pick.mode, pick.weather, pick.time, pick.level, pick.car].join('-');
   const NOTES = {
@@ -37,13 +37,13 @@
     return;
   }
 
-  let world, me, state = 'menu', last = 0, acc = 0, overT = 0, seed = Date.now() % 1e9;
+  let world, me, state = 'menu', last = 0, acc = 0, overT = 0, still = false, seed = Date.now() % 1e9;
   const STEP = 1 / 120, dash = new ShashkiDash($('dial'), $('gate'), (col, row) => state === 'play' && world.lever(me, col, row));
 
   function build(playing) {
     world = new World({ mode: pick.mode, weather: pick.weather, level: playing ? pick.level : 'medium', seed: seed++ });
     view.clearCars();
-    view.setScene(world.road, pick.weather, pick.time);
+    view.setGfx(pick.gfx); view.setScene(world.road, pick.weather, pick.time);
     me = world.addPlayer(1, pick.car);
     if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = 3; me.free = true; }
     view.setHero(pick.car); sound.setCar(pick.car); dash.set(me);
@@ -220,6 +220,9 @@
   function frame(now) {
     requestAnimationFrame(frame);
     if (api.manual) return;
+    // Не чаще 60 кадров в заезде и 30 в меню: на экранах 120 Гц лишние кадры только греют. На паузе картинка стоит
+    if (now - last < (state === 'menu' ? 28 : 10.5) || state === 'pause' && still) return;
+    still = state === 'pause';
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
     tick(dt);
   }
@@ -239,7 +242,7 @@
     root.style.setProperty('--z', (form === 'desk' ? Math.max(1, h / 1100) * fit(1100, 700, 0.6, 1) : drive ? fit(1320, 610, 0.5, 1.3) : fit(1080, 510, 0.5, 1.4)).toFixed(3));
     // Телефон держат стоя: игра только горизонтальная, ждём поворота
     if (form === 'port' && state === 'play') pause();
-    view.resize(w, h);
+    view.resize(w, h); still = false;
   }
   addEventListener('resize', size); size();
   // Доступ для проверок из консоли
