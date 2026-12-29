@@ -360,7 +360,7 @@ def fgt():
         shield=(.93, .12), rearglass=(-.98, -1.62), dlo_=dict(low=[(.66, .995), (.1, 1.0), (-.45, 1.02), (-1.12, 1.07)], drip=.072, cuts=[(-.72, .11, -.10)]), black_b=False,
         doors=[[(.90, .28), (.93, .60), (.86, .99), (-.62, 1.02), (-.66, .75), (-.58, .28)]], handles=[(-.46, .885, .21, 'pull')], hoodline=[(0, 2.33), (.45, 2.32), (.68, 2.24), (.78, 2.05), (.805, 1.6), (.80, 1.15), (.75, .97), (0, 1.05)], bootline=[(0, -1.78), (.60, -1.72), (.70, -1.80), (.74, -2.2), (.73, -2.6), (0, -2.6)], flap=(-1.62, .90, 1),
         mirror=dict(a=.60, y=1.05, x=.87, w=.21, h=.125, foot=.985), eye=(.38, 1.115, -.14),
-        cabin=dict(floor=.25, dash=.66, back=-1.2, yd=.97, screen=(.24, .13, -.01), sa=-.01, digital=True, hood=(.31, .11), hy=.06, wheel=(.33, 22), wdy=.10, spokes=[0, 180, 270], flat=.06, mark='red_', seat=(-.33, .44), rear=(-1.02, .48), rw_=.52, rh=.42, sport=1.8, trim='carbon', stick='manual'))
+        cabin=dict(lift=0.105, floor=.25, dash=.66, back=-1.2, yd=.97, screen=(.24, .13, -.01), sa=-.01, digital=True, hood=(.31, .11), hy=.06, wheel=(.33, 22), wdy=.10, spokes=[0, 180, 270], flat=.06, mark='red_', seat=(-.33, .44), rear=(-1.02, .48), rw_=.52, rh=.42, sport=1.8, trim='carbon', stick='manual'))
     def detail(b, S, F):
         g = cpoly([(0, .875), (.42, .870), (.52, .85), (.50, .775), (.44, .745), (0, .74)], .012); mesh(b, g, .07, .03); b.band('front', g, -.002, .010, .008, 'gloss')
         g = cpoly([(0, .665), (.52, .665), (.58, .62), (.57, .36), (.50, .285), (0, .28)], .02); mesh(b, g, .10, .034); b.band('front', g, -.002, .012, .012, 'gloss'); lips(b, [(-.001, .475), (.56, .475)], .010, 1.8, 'gloss', .012); mesh(b, poly([(.68, .60), (.84, .62), (.88, .58), (.86, .36), (.72, .33)], .02), .07)
@@ -421,7 +421,7 @@ def p91():
         hood=lambda x, a: hump(.105, .66, .19, .75, 2.35, .7)(x, a) + .012 * step((.36 - np.abs(x)) / .15) * step((a - 1.0) / .4) + hump(.06, .74, .20, -2.3, -.5, .6)(x, a), shield=(.96, .08), rearglass=(-.98, -1.52), dlo_=dict(low=[(.66, .905), (.1, .91), (-.5, .935), (-1.12, 1.0)], drip=.066, cuts=[(-.56, .03, -.08)]),
         doors=[[(.80, .28), (.83, .60), (.78, .90), (-.52, .93), (-.58, .66), (-.50, .28)]], handles=[(-.36, .785, .20, 'pull')], hoodline=[(0, 2.10), (.26, 2.05), (.40, 1.88), (.46, 1.6), (.52, 1.2), (.58, 1.0), (0, 1.06)], flap=(1.02, .77, 1),
         mirror=dict(a=.52, y=.965, x=.825, w=.20, h=.115, foot=.895), eye=(.35, 1.05, .0),
-        cabin=dict(floor=.22, dash=.70, back=-1.15, yd=.875, screen=(.26, .10, -.05), sa=-.012, hood=(.36, .115), hy=.055, wheel=(.33, 22), wdy=.085, spokes=[0, 180, 270], mark=None, seat=(-.28, .38), rear=(-.86, .42), rw_=.44, rh=.34, rlean=16, sport=1.8, trim='silver', paddles=True, shelf=(.93, -1.0, -1.45)))
+        cabin=dict(lift=0.055, floor=.22, dash=.70, back=-1.15, yd=.875, screen=(.26, .10, -.05), sa=-.012, hood=(.36, .115), hy=.055, wheel=(.33, 22), wdy=.085, spokes=[0, 180, 270], mark=None, seat=(-.28, .38), rear=(-.86, .42), rw_=.44, rh=.34, rlean=16, sport=1.8, trim='silver', paddles=True, shelf=(.93, -1.0, -1.45)))
     def detail(b, S, F):
         # круглые фары на крыльях: четыре огня вокруг линзы
         c = b.at('top', [(.655, 1.86)])[0][0]; b.aim(c, (.16, .62, .77)); h = disc(0, 0, .100, .118); b.band('aim', h, 0, .012, .007, 'paint'); lamp(b, h, .10, 'lampin', 'aim', .004, .02); q = spot(b, 'aim', 0, 0, .05); d = b.ad
@@ -450,7 +450,7 @@ def f8s():
         hood=lambda x, a: hump(.085, .68, .18, .7, 2.4, .6)(x, a) - .012 * step((.24 - np.abs(x)) / .08) * step((a - .8) / .4) + hump(.055, .74, .20, -2.35, -.6, .5)(x, a), shield=(.75, -.10), rearglass=(-1.05, -1.68), dlo_=dict(low=[(.46, .905), (0, .91), (-.55, .94), (-1.05, 1.01)], drip=.066, cuts=[(-.72, .03, -.10)]),
         doors=[[(.62, .27), (.66, .60), (.60, .90), (-.66, .935), (-.72, .66), (-.64, .27)]], handles=[(-.50, .775, .20, 'pop')], hoodline=[(0, 2.12), (.30, 2.08), (.46, 1.88), (.52, 1.5), (.58, 1.0), (.60, .82), (0, .87)], bootline=[(0, -1.78), (.44, -1.72), (.54, -1.80), (.60, -2.4), (0, -2.4)], flap=(-1.70, .82, 1),
         mirror=dict(a=.38, y=.985, x=.855, w=.205, h=.11, foot=.895), eye=(.36, 1.02, -.16),
-        cabin=dict(floor=.20, dash=.50, back=-1.05, yd=.87, hood=(.34, .125), hy=.055, wheel=(.33, 21), wdy=.085, spokes=[0, 180, 250, 290], flat=.12, mark='red_', paddles=True, round=True, seat=(-.46, .36), sport=2.2, trim='carbon', shelf=(.90, -.92, -1.6)))
+        cabin=dict(lift=0.055, floor=.20, dash=.50, back=-1.05, yd=.87, hood=(.34, .125), hy=.055, wheel=(.33, 21), wdy=.085, spokes=[0, 180, 250, 290], flat=.12, mark='red_', paddles=True, round=True, seat=(-.46, .36), sport=2.2, trim='carbon', shelf=(.90, -.92, -1.6)))
     def detail(b, S, F):
         g = cpoly([(0, .545), (.34, .54), (.52, .49), (.56, .40), (.50, .30), (.34, .255), (0, .245)], .045); b.pocket('front', g, .11, 'gap', 'black', .02); b.bars('front', g.buffer(-.004), .042, .005, .02, 'gloss', 90, squash=.6); b.bars('front', g.buffer(-.004), .036, .004, .018, 'gloss', 0); b.put('chrome', move(loft([[(np.cos(t) * r * 1.3, np.sin(t) * r, z) for t in np.arange(16) / 16 * 6.283] for r, z in ((.03, 0), (.028, .006), (.02, .009))]), at=spot(b, 'front', 0, .41, .012)))
         mesh(b, poly([(.66, .50), (.84, .53), (.90, .47), (.84, .32), (.70, .30)], .025), .08); lips(b, [(.66, .40), (.87, .42)], .010, 2, 'gloss', .010); lips(b, [(0, .16), (.5, .16), (.88, .185)], .015, 3, 'carbon', -.03)
@@ -477,7 +477,7 @@ def hnx():
         shield=(1.0, .10), rearglass=(-.80, -1.42), pillarr=.07, dlo_=dict(low=[(.70, .82), (.1, .825), (-.5, .845), (-1.0, .90)], drip=.058, cuts=[(-.66, .05, -.12)]),
         doors=[[(.84, .27), (.87, .50), (.80, .815), (-.54, .84), (-.62, .55), (-.56, .27)]], handles=[(-.42, .735, .16, 'plate')], hoodline=[(0, 2.06), (.34, 2.03), (.60, 1.93), (.70, 1.75), (.715, 1.3), (.66, 1.0), (0, 1.09)], bootline=[(0, -1.52), (.56, -1.46), (.66, -1.54), (.72, -2.4), (0, -2.4)], flap=(-1.62, .74),
         mirror=dict(a=.62, y=.875, x=.80, w=.19, h=.105, foot=.80, two=False, blink=False), eye=(.34, .945, .05),
-        cabin=dict(floor=.18, dash=.66, back=-.62, yd=.79, hood=(.36, .115), hy=.05, wheel=(.33, 21), wdy=.075, spokes=[0, 180, 235, 305], sw=.03, buttons=False, rr=.0145, rw=.182, seat=(-.32, .32), sh=.54, sport=1.6, stick='manual', trim='black', tunnel=.28, vent=(.12, .045)))
+        cabin=dict(lift=0.05, floor=.18, dash=.66, back=-.62, yd=.79, hood=(.36, .115), hy=.05, wheel=(.33, 21), wdy=.075, spokes=[0, 180, 235, 305], sw=.03, buttons=False, rr=.0145, rw=.182, seat=(-.32, .32), sh=.54, sport=1.6, stick='manual', trim='black', tunnel=.28, vent=(.12, .045)))
     def detail(b, S, F):
         # чёрная крыша, как у настоящей
         g = b.V[b.F].mean(1); n = b.grad(g); 

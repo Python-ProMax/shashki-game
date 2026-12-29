@@ -178,7 +178,11 @@ def cabin(S, F, b, W):
         for (p0, p1) in I.get('arms', [(a1 - .22, a1 - .85)]):
             t = np.linspace(p0, p1, 9); y = by - .20; b.put('dash', tube(np.c_[[xw(q, y) - .012 for q in t], np.full(9, y), t], .034, 10, squash=1.25)); b.put('silver', tube(np.c_[[xw(q, by - .1) - .012 for q in t[1:4]], np.full(3, by - .085), t[1:4]], .009, 8)); b.put('black', lathe((xw(p0 - .1, by - .38) + .004, by - .40, p0 - .14), (-1, 0, 0), [(.085, 0), (.085, .008), (.07, .012), (.055, .004), (1e-4, .008)], 24))
     # панель приборов: профиль тянется поперёк
-    yd = I.get('yd', belt + .02); d = I.get('deep', .42); k = I.get('style', 'modern'); xs = np.linspace(0, 1, 15); R, R2 = [], []; ax = lambda a: xw(a, by - .04) + .05
+    # Посадка: глаза как можно выше (потолок и верх лобового стекла не мешают), всё перед водителем ниже линии взгляда на дорогу
+    a_s = S['shield'][1]; tw = I.get('wheel', (.33, 24)); atop = a1 - tw[0] + .205 * np.sin(np.radians(tw[1])); ea = max(S['eye'][2] - .09, atop - .47); ex_ = S['eye'][0]
+    crown = lambda a: float(F.roof(a)) - F.crr * (ex_ / .6) ** 2
+    ey = max(S['eye'][1], min(S['eye'][1] + I.get('lift', .055), crown(ea) - .10, crown(a_s) - .045 - np.tan(np.radians(10)) * (a_s + .03 - ea))); sight = lambda a, deg: ey - np.tan(np.radians(deg)) * (a - ea)
+    yd = min(I.get('yd', belt + .02), sight(a1, 10.5)); d = I.get('deep', .42); k = I.get('style', 'modern'); xs = np.linspace(0, 1, 15); R, R2 = [], []; ax = lambda a: xw(a, by - .04) + .05
     a2 = max(a1 + .25, S['shield'][0] + S.get('cowlbow', .07) + .03); y2 = max(yd - .03, float(F.top(S['shield'][0])) - .055)   # панель уходит под самое стекло
     for t in xs:
         x = t * ax(a1 - .1); e = .03 * t ** 6
@@ -200,7 +204,7 @@ def cabin(S, F, b, W):
         b.put('dash2', move(box((0, yd - .225, a1 - .10), (.27, .30, .16), .03, 4))); f3 = a1 - .185
         for j in (0, 1): b.put('gap', box((0, yd - .145 - j * .075, f3 + .003), (.215, .055, .012), .004)); [b.put('silver', lathe((x, yd - .145 - j * .075, f3 - .002), (0, 0, -1), [(.013, 0), (.0125, .012), (.011, .0135), (1e-4, .0135)], 16)) for x in ((.082,) if j == 0 else (.06, .092))]; [b.put('dash', box((x, yd - .145 - j * .075, f3 - .004), (.022, .016, .006), .002)) for x in ((.02, .048) if j == 0 else (.018,))]
     if I.get('screen'):
-        w_, h_, dy = I['screen']; b.put('black', move(box((0, 0, 0), (w_, h_, .014), .006, 4), rot('x', 8), (0, yd + dy, fa - .012 + I.get('sa', 0))))
+        w_, h_, dy = I['screen']; dy = min(dy, sight(fa, 9.5) - h_ / 2 - yd); b.put('black', move(box((0, 0, 0), (w_, h_, .014), .006, 4), rot('x', 8), (0, yd + dy, fa - .012 + I.get('sa', 0))))
     t = np.linspace(a3 + .06, q0[0] - .12, 9); b.put('dash', loft([[(x, y, q) for x, y in [(-.115, fl), (-.115, fl + ct - .03), (-.09, fl + ct), (.09, fl + ct), (.115, fl + ct - .03), (.115, fl)]] for q in t]))
     b.put(I.get('trim', 'silver'), box((0, fl + ct, (t[0] + t[-1]) / 2 + .1), (.15, .008, .42), .0035)); g = I.get('stick', 'auto'); sa = a3 - .10; sy = fl + ct
     if g == 'manual': b.put('leather', lathe((0, sy, sa), (0, 1, 0), [(.052, 0), (.045, .02), (.03, .045), (.014, .07), (.012, .085)], 20)); b.put('chrome', tube([(0, sy + .06, sa), (0, sy + .13, sa - .008)], .006)); b.put('leather', move(lathe((0, 0, 0), (0, 1, 0), [(.006, -.03), (.018, -.018), (.024, 0), (.020, .017), (1e-3, .023)], 18), at=(0, sy + .15, sa - .009)))
@@ -215,23 +219,24 @@ def cabin(S, F, b, W):
         for x in ([.36] if xh > .5 else [.3]): b.put('seat2', move(box((0, 0, 0), (.36, .44, .02), .008), rot('x', -rl), (x, ry + .05 + .29 * c_ + s_ * .078, ra - .06 - .29 * s_ + c_ * .078))); b.put('seat', move(box((0, 0, 0), (.24, .13, .085), .035, 4), rot('x', -rl), (x, ry + .04 + .66 * c_, ra - .06 - .66 * s_))); b.put('seat2', box((x, ry + .073, ra + .24), (.36, .012, .36), .005))
     if I.get('shelf'): y, p, q = I['shelf']; b.put('carpet', box((0, y, (p + q) / 2), (1.24, .02, p - q), .008))
     # щиток перед водителем и рулевая колонка, только слева
-    ex = -sx; b.side = 'solo'; hw, hh = I.get('hood', (.34, .11)); cy = yd + I.get('hy', .045); ca = a1 - .135
+    ex = -sx; b.side = 'solo'; hw, hh = I.get('hood', (.34, .11)); ca = a1 - .135; cy = min(yd + I.get('hy', .045), sight(ca - .10, 11) - hh / 2 - .012)
     if I.get('digital'): b.put('black', move(box((0, 0, 0), (hw, hh, .016), .007, 4), rot('x', 10), (ex, cy, ca - .05))); cl_ = (ex, cy, ca - .0605)
     else:
         t = np.linspace(0, np.pi, 17); arch = lambda s, a, g=0: [(ex + np.sign(np.cos(q)) * np.abs(np.cos(q)) ** .5 * (hw / 2 + g) * s, cy - hh / 2 - .03 + (hh + .03 + g) * np.sin(q) ** .55, a) for q in t]
         o1, o2, i2, i1 = arch(1, a1 + .10, -.005), arch(1, ca - .10, .012), arch(1, ca - .10, .0), arch(1, ca - .035, -.004); f = np.concatenate([grid_faces(4, 17)]); V = A(o1 + o2 + i2 + i1); b.put('dash', (V, np.r_[f, f[:, ::-1]])); 
         b.put('black', box((ex, cy - .01, ca - .03), (hw - .004, hh + .035, .012), .004)); cl_ = (ex, cy - .002, ca - .0375)
-    st = I.get('wheel', (.33, 24)); wy = cy - I.get('wdy', .10); wa = a1 - st[0]; tl = st[1]; wd = A([0, -np.sin(np.radians(tl)), np.cos(np.radians(tl))]); wc = A([ex, wy, wa])
+    st = I.get('wheel', (.33, 24)); wa = a1 - st[0]; tl = st[1]; wy = min(cy - I.get('wdy', .10), sight(atop, 13) - .205 * np.cos(np.radians(tl))); wd = A([0, -np.sin(np.radians(tl)), np.cos(np.radians(tl))]); wc = A([ex, wy, wa])
     b.put('black', tube([wc + wd * .05, wc + wd * .12, wc + wd * .26], [.034, .04, .05], 14)); 
     for k_ in (-1, 1): b.put('black', tube([wc + wd * .06, wc + wd * .062 + [k_ * .10, .012 * k_, 0], wc + wd * .055 + [k_ * .175, .03, 0]], [.010, .0085, .0095], 8, squash=1.4))
     for j, x in enumerate((-.10, 0, .10) if g == 'manual' else (0, .10)): b.put('silver', move(box((0, 0, 0), (.055 if j else .06, .075, .012), .004), rot('x', -35), (ex + x, fl + .13, a1 + .18)))
     b.side = 'parts'; wheel_in(b, S, I)
     # козырьки, зеркало, плафон
-    ym = lambda x, a: F.roof(a + F.bf[0] * (x / .7) ** 2) - F.crr * (x / .6) ** 2; am = S['shield'][1] + .09; hy = I.get('mirror') or (am, ym(0, am) - .085); b.put('black', box((0, hy[1], hy[0]), (.235, .062, .022), .014, 5)); b.put('mirror', box((0, hy[1], hy[0] - .0115), (.222, .05, .001), .0004)); b.put('black', tube([(0, hy[1] + .02, hy[0] + .01), (0, hy[1] + .055, hy[0] + .05)], .009))
-    av = S['shield'][1] - .09; vz = (av, ym(.55, av) - .058, np.degrees(np.arctan((ym(.37, av + .07) - ym(.37, av - .07)) / -.14))); b.put('liner', move(box((0, 0, 0), (.40, .014, .16), .006), rot('x', vz[2]), (sx, vz[1], vz[0])))
+    ym = lambda x, a: F.roof(a + F.bf[0] * (x / .7) ** 2) - F.crr * (x / .6) ** 2; am = S['shield'][1] + .09; hy = I.get('mirror') or (am, ym(0, am) - .065); b.put('black', box((0, hy[1], hy[0]), (.235, .062, .022), .014, 5)); b.put('mirror', box((0, hy[1], hy[0] - .0115), (.222, .05, .001), .0004)); b.put('black', tube([(0, hy[1] + .02, hy[0] + .01), (0, hy[1] + .055, hy[0] + .05)], .009))
+    av = S['shield'][1] - .09; vz = (av, ym(.55, av) - .058, np.degrees(np.arctan((ym(.37, av + .07) - ym(.37, av - .07)) / -.14)))
+    if vz[1] - ey > .085: b.put('liner', move(box((0, 0, 0), (.40, .014, .16), .006), rot('x', vz[2]), (sx, vz[1], vz[0])))
     if I.get('cage'): 
         for l in I['cage']: b.put(I.get('cagemat', 'silver'), tube(A(l), .021, 12))
-    S['meta'] = dict(eye=[-sx, S['eye'][1], S['eye'][2] - .09], wheel=[float(v) for v in wc], tilt=tl, dial=[float(v) for v in cl_], dialw=float(hw * (.94 if I.get('digital') else .9)), dialh=float(hh * .88), digital=bool(I.get('digital')), screen=[0, yd + I['screen'][2], fa - .0195 + I.get('sa', 0), I['screen'][0] * .95, I['screen'][1] * .9] if I.get('screen') else None)
+    S['meta'] = dict(eye=[-sx, float(ey), float(ea)], wheel=[float(v) for v in wc], tilt=tl, dial=[float(v) for v in cl_], dialw=float(hw * (.94 if I.get('digital') else .9)), dialh=float(hh * .88), digital=bool(I.get('digital')), screen=[0, yd + dy, fa - .0195 + I.get('sa', 0), I['screen'][0] * .95, I['screen'][1] * .9] if I.get('screen') else None)
 
 
 def build(name, S, h=.0125):

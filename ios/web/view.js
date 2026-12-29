@@ -819,7 +819,7 @@
         // За рулём: голова едет вместе с кузовом, при перегрузке её тянет назад и вбок, взгляд чуть уходит в поворот
         const e = this.heroBody.userData.eye, lat = clamp(p.latG * 0.0035, -0.045, 0.045), eye = this.V.set(e[0] - lat + jx * 0.4, e[1] + jy * 0.4, -e[2] + clamp(g, -1, 1) * 0.035);
         this.heroBody.updateWorldMatrix(true, false); eye.applyMatrix4(this.heroBody.matrixWorld); cam.position.copy(eye);
-        const a = yaw + p.turn * 0.5; cam.lookAt(eye.x + Math.sin(a) * 30, eye.y - (tall ? 5.5 : 3.6) + g * 0.4, eye.z - Math.cos(a) * 30); cam.rotateZ(-this.roll * 0.6); fov = 58 + k * 6 + (tall ? 18 : 0) + pull * 4;
+        const a = yaw + p.turn * 0.5; cam.lookAt(eye.x + Math.sin(a) * 30, eye.y - (tall ? 4 : 2.2) + g * 0.4, eye.z - Math.cos(a) * 30); cam.rotateZ(-this.roll * 0.6); fov = 51 + k * 6 + (tall ? 20 : 0) + pull * 4;
       } else if (C.mode >= 2) {
         this.hero.visible = false;
         cam.position.set(px + jx, 1.12 + jy + pull * 0.03, -0.9 + g * 0.12); cam.lookAt(px + Math.sin(yaw) * 30, 1.0 + g * 1.1, -31); fov += 4;
