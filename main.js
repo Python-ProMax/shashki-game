@@ -19,6 +19,9 @@
     snow: 'Гололёд. Корму водит, тормозной путь больше чем вдвое длиннее. Рулите заранее.'
   };
 
+  // Пустая трасса: в счёт идёт не сумма очков, а лучшая скорость
+  const kmh = v => num(v) + ' км/ч', points = (v, mode = now.mode) => mode === 'empty' ? kmh(v) : num(v), secs = t => t.toFixed(1).replace('.', ',') + ' с';
+  const MODE_NOTES = { barrier: '', open: '', empty: 'На трассе никого, в зачёт идёт максимальная скорость. Чтобы закончить, остановитесь.' };
   const ENDS = { spin: 'Машину развернуло', idle: 'Стоял 10 секунд', empty: 'Батарея села' };
   const LEVEL_NOTES = {
     easy: 'Коробка переключается сама. Машин на дороге меньше, удары слабее.',
@@ -51,6 +54,7 @@
     view.setGfx(pick.gfx); view.setScene(world.road, now.weather, now.time);
     me = world.addPlayer(1, now.car);
     if (at) world.place(me, race);
+    if (playing && world.empty) me.vs = 0;   // замер разгона — с места
     if (!playing) { me.vs = 25; me.stick = 'auto'; me.gear = Math.min(3, me.car.tops.length); me.free = true; }
     view.setHero(now.car, at ? net.me.paint : undefined); sound.setCar(now.car); dash.set(me);
     root.dataset.stick = me.stick; root.dataset.once = world.level.once ? '1' : '';
@@ -66,18 +70,28 @@
     release(); size();
   }
 
-  function start() { sound.start(); build(true); setState('play'); $('scene').focus({ preventScroll: true }); hint(); }
-  function menu() { build(false); setState('menu'); refresh(); $('go').focus({ preventScroll: true }); }
+  // Рекорд пустой трассы сохраняется, даже если заезд бросили на паузе
+  function keep() {
+    const score = Math.round(me.score), old = best[key()] || 0;
+    if (score > old) { best[key()] = score; store.set('best', best); }
+    return { score, old, record: score > old };
+  }
+  const left = () => { if (world && world.empty && !world.endAt && (state === 'play' || state === 'pause')) keep(); };
+  function start() { left(); sound.start(); build(true); setState('play'); $('scene').focus({ preventScroll: true }); hint(); }
+  function menu() { left(); build(false); setState('menu'); refresh(); $('go').focus({ preventScroll: true }); }
   function pause() { if (race) { if (state === 'play') { $('quit').hidden = !$('quit').hidden; release(); if (!$('quit').hidden) $('quitNo').focus(); } return; } if (state === 'play') { setState('pause'); $('resume').focus(); } else if (state === 'pause') { sound.start(); setState('play'); $('scene').focus({ preventScroll: true }); last = 0; } }
 
   function finish() {
     $('overRows').classList.remove('net'); $('again').textContent = 'Ещё раз'; $('toMenu2').hidden = false;
-    const score = Math.round(me.score), old = best[key()] || 0, record = score > old;
-    if (record) { best[key()] = score; store.set('best', best); }
-    $('overTitle').textContent = ENDS[me.why] || (record ? 'Новый рекорд' : world.level.once ? 'Касание' : 'Машина разбита');
-    $('overScore').textContent = num(score);
-    $('overBest').textContent = record ? (old ? `Новый рекорд! Прошлый: ${num(old)}` : 'Первый результат в этих условиях') : `Рекорд в этих условиях: ${num(old)}`;
+    const { score, old, record } = keep(), calm = world.empty && me.why === 'idle';
+    $('overTitle').textContent = calm ? (record ? 'Новый рекорд скорости' : 'Заезд окончен') : ENDS[me.why] || (record ? 'Новый рекорд' : world.level.once ? 'Касание' : 'Машина разбита');
+    $('overScore').textContent = points(score);
+    $('overBest').textContent = record ? (old ? `Новый рекорд! Прошлый: ${points(old)}` : 'Первый результат в этих условиях') : `Рекорд в этих условиях: ${points(old)}`;
     const rows = [['Машина', ShashkiCars[pick.car].name], ['Дистанция', (me.s / 1000).toFixed(1).replace('.', ',') + ' км'], ['Максимальная скорость', num(me.topSpeed * KMH) + ' км/ч'], ['Обогнал машин', num(me.passes)], ['Впритирку', num(me.tight)], ['Шашек', num(me.weaves)], ['Лучшая серия', '×' + me.topCombo]];
+    if (world.empty) {
+      const top = Math.max(0, ...Object.keys(me.marks)), list = [1, 2, 3, 5, 8].filter(k => k <= top); if (top && !list.includes(top)) list.push(top);
+      rows.splice(3, 9, ...list.map(k => [`До ${k * 100} км/ч`, secs(me.marks[k])]));
+    }
     if (pick.mode === 'open') rows.push(['По встречке', num(me.oncomingM) + ' м']);
     list($('overRows'), rows);
     setState('over'); $('again').focus({ preventScroll: true });
@@ -97,10 +111,11 @@
     $('carName').textContent = car.name; $('about').textContent = car.about; $('extra').textContent = car.extra;
     $('handling').style.width = car.score * 10 + '%'; $('handlingWord').textContent = car.handling;
     list($('spec'), [['Мощность', car.power], ['Момент', car.torque], ['Мотор', car.engine], ['Коробка', car.box], ['Привод', car.drive], ['До 100 км/ч', car.sprint], ['По паспорту', car.top]]);
+    $('modeNote').textContent = MODE_NOTES[pick.mode]; $('modeNote').hidden = !MODE_NOTES[pick.mode];
     $('note').textContent = NOTES[pick.weather];
     $('grip').style.width = WEATHER[pick.weather].grip * 100 + '%';
     const b = best[key()];
-    $('best').textContent = b ? `Рекорд в этих условиях: ${num(b)}` : 'В этих условиях рекорда ещё нет';
+    $('best').textContent = b ? `Рекорд в этих условиях: ${points(b, pick.mode)}` : 'В этих условиях рекорда ещё нет';
   }
   $('menu').addEventListener('change', e => { pick[e.target.name] = e.target.value; if (!levelFits(pick.car, pick.level)) pick.level = 'hard'; store.set('pick', pick); build(false); refresh(); });
   $('menu').addEventListener('submit', e => { e.preventDefault(); start(); });
@@ -182,7 +197,7 @@
     setTimeout(() => d.remove(), 1500); popN++;
   }
   function hint() {
-    const el = $('hint'); el.hidden = false;
+    const el = $('hint'); el.hidden = false; el.dataset.empty = world.empty ? '1' : '';
     $('stickHint').textContent = me.stick === 'gate' ? (root.dataset.touch ? 'Возьми ручку рычага пальцем и веди по прорезям. Вбок только через нейтраль.' : 'Рычаг ведёшь мышью или стрелками. Из 1 во 2: ↓. Из 2 в 3: → ↑. Из 3 во 2: ← ↓.') : me.stick === 'line' ? (root.dataset.touch ? 'Передачи кнопками над педалями.' : 'Передачи стрелками: ↑ выше, ↓ ниже.') : '';
     clearTimeout(hint.t); hint.t = setTimeout(() => { el.hidden = true; }, me.stick === 'gate' ? 11000 : 6500);
   }
@@ -192,6 +207,7 @@
       if (e.type === 'pass') { pop({ tight: 'Впритирку', weave: 'Шашка!', oncoming: 'Встречный!' }[e.kind], e.points, e.kind); sound.pass(e.side); if (e.close && e.kind !== 'oncoming' && Math.random() < 0.4) sound.honk(e.side * -0.5, 0.55, 0.25); }
       else if (e.type === 'hit') { buzz(clamp(0.35 + (e.power || 4) * 0.05, 0, 1)); sound.crash(e.power || 4); view.cam.shake = Math.min(1.4, view.cam.shake + 0.35 + (e.power || 0) * 0.035); view.spark(me.x + (e.side || 0) * 0.95, me.s + (e.side ? 0 : 2), 0.6, me.vs, Math.min(40, 8 + e.amount)); }
       else if (e.type === 'wreck') { buzz(1); if (e.why === 'hit') view.cam.shake = 1.5; overT = e.why === 'idle' || e.why === 'empty' ? 1.2 : 0; if (race) fell = ENDS[e.why] || (world.level.once ? 'Касание' : 'Авария'); }
+      else if (e.type === 'mark') { if (!race && (e.v <= 1000 || e.v % 1000 === 0)) pop(`${num(e.v)} км/ч за ${secs(e.t)}`, 0, 'tight'); }
       else if (e.type === 'charge') pop(e.left ? `Заряд ${e.left * 100}%` : 'Батарея села', 0, 'oncoming');
       else if (e.type === 'launch') view.cam.kick = e.k;
       else if (e.type === 'honk') { const c = world.cars.find(q => q.id === e.id); sound.honk(c ? clamp((c.x - me.x) / 6, -0.8, 0.8) : 0, clamp(1.15 - e.d / 170, 0.3, 1), 0, true); }
@@ -206,12 +222,12 @@
   const shown = {};
   const put = (id, v) => { if (shown[id] !== v) { shown[id] = v; $(id).textContent = v; } };
   function hud() {
-    dash.update(me, KMH); put('score', num(me.score)); put('dist', ((me.s - (world.jumped || 0)) / 1000).toFixed(1).replace('.', ',') + ' км');
+    dash.update(me, KMH); put('score', points(me.score)); put('dist', ((me.s - (world.jumped || 0)) / 1000).toFixed(1).replace('.', ',') + ' км');
     put('combo', me.combo > 1 ? '×' + me.combo : '');
     $('comboBar').style.transform = `scaleX(${me.combo ? clamp(me.comboT / 4.5, 0, 1) : 0})`;
     $('health').style.transform = `scaleX(${me.health / 100})`; $('health').dataset.low = me.health < 35 ? '1' : '';
     const left = Math.ceil(IDLE - me.still), wait = me.still > 1.5 && me.charge && !me.wrecked && state === 'play';
-    $('still').hidden = !wait; if (wait) { if (left < 8) $('hint').hidden = true; put('stillN', String(left)); $('still').dataset.hot = left < 4 ? '1' : ''; }
+    $('still').hidden = !wait; if (wait) { if (left < 8) $('hint').hidden = true; put('stillWord', world.empty ? 'Стоим. Заезд закончится' : 'Не стой! Трасса живая'); put('stillN', String(left)); $('still').dataset.hot = left < 4 ? '1' : ''; }
     $('wrong').hidden = !(me.wrongWay && state === 'play' && !me.wrecked);
   }
 
@@ -308,7 +324,7 @@
     $('roomCar').value = my.car;
     for (const [id, k] of [['roomLevel', 'level'], ['roomMode', 'mode'], ['roomWeather', 'weather'], ['roomTime', 'time']]) { $(id).value = R.set[k]; $(id).disabled = !host; }
     const busyRace = R.phase === 'race', boss = R.players.find(p => p.pid === R.host);
-    $('roomNote').textContent = 'Заезд 3 минуты, побеждает лучший счёт. Разбились: через пару секунд вернётесь на дорогу.' + (R.set.level === 'hardcore' ? ' Хардкор только на механике.' : '');
+    $('roomNote').textContent = 'Заезд 3 минуты, побеждает ' + (R.set.mode === 'empty' ? 'самая высокая скорость. ' : 'лучший счёт. ') + 'Разбились: через пару секунд вернётесь на дорогу.' + (R.set.level === 'hardcore' ? ' Хардкор только на механике.' : '');
     $('roomGo').disabled = !host || busyRace; $('roomGo').textContent = busyRace ? 'Заезд идёт' : host ? 'Начать заезд' : `Начинает ${boss ? boss.name : 'хозяин'}`;
   }
 
@@ -316,10 +332,10 @@
     endRace();
     const i = rows.findIndex(r => r.pid === net.pid), mine = rows[i] || { score: 0 }, tie = rows.length > 1 && rows[0].score === rows[1].score;
     $('overTitle').textContent = rows.length < 2 ? 'Время вышло' : i === 0 && !tie ? 'Победа!' : `Место ${i + 1} из ${rows.length}`;
-    $('overScore').textContent = num(mine.score); $('overBest').textContent = 'Очки за заезд';
+    $('overScore').textContent = points(mine.score); $('overBest').textContent = now.mode === 'empty' ? 'Лучшая скорость за заезд' : 'Очки за заезд';
     $('overRows').classList.add('net');
     $('overRows').replaceChildren(...rows.flatMap((r, k) => {
-      const t = el('dt', `${k + 1}. ${r.name}`), d = el('dd', num(r.score));
+      const t = el('dt', `${k + 1}. ${r.name}`), d = el('dd', points(r.score));
       t.append(el('small', `${ShashkiCars[r.car].name}, ${(r.dist / 1000).toFixed(1).replace('.', ',')} км, до ${num(r.top * KMH)} км/ч, шашек: ${r.weaves}`)); return [t, d];
     }));
     $('again').textContent = 'В комнату'; $('toMenu2').hidden = true;
@@ -345,7 +361,7 @@
     const rows = net.room.players.filter(p => p.pid === net.pid || world.others.has(p.pid)).map(p => { const o = p.pid === net.pid ? null : world.others.get(p.pid); return { p, score: o ? o.score : Math.round(me.score), gap: o ? o.s - me.s : 0, me: !o }; }).sort((a, b) => b.score - a.score);
     $('ranks').replaceChildren(...rows.map(r => {
       const li = el('li', undefined, COLORS[r.p.slot]), m = Math.round(r.gap); if (r.me) li.dataset.me = 1;
-      li.append(el('i'), el('span', r.p.name), el('b', num(r.score)), el('em', r.me ? 'вы' : Math.abs(m) >= 1000 ? (m > 0 ? '+' : '−') + (Math.abs(m) / 1000).toFixed(1).replace('.', ',') + ' км' : (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' м')); return li;
+      li.append(el('i'), el('span', r.p.name), el('b', points(r.score)), el('em', r.me ? 'вы' : Math.abs(m) >= 1000 ? (m > 0 ? '+' : '−') + (Math.abs(m) / 1000).toFixed(1).replace('.', ',') + ' км' : (m > 0 ? '+' : m < 0 ? '−' : '') + Math.abs(m) + ' м')); return li;
     }));
   }
 

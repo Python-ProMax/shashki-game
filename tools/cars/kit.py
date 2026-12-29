@@ -280,5 +280,6 @@ def export(b, S, out, name):
     err = {'paint': .0007, 'glass': .0008, 'lens': .0008, 'liner': .002, 'door': .002, 'door2': .002, 'carpet': .003, 'black': .0009, 'gap': .0004, 'dash': .0007, 'seat': .0012, 'seat2': .0012, 'chrome': .0005, 'gloss': .0008}
     D, tot = {}, 0
     for k in ('parts', 'solo', 'steer', 'popup'): D[k], n = pack(getattr(b, k), b, .0006, err); tot += n * (1 if k in ('solo', 'steer') else 2)
+    for k, W in S.get('wheel3', {}).items(): D[k], n = pack(W, None, .0004)   # колёса, если их нет среди моделей Blender
     D['at'] = {k: ([round(x, 4) for x in v] if isinstance(v, list) else v) for k, v in S['meta'].items()}
     s = json.dumps(D, separators=(',', ':')); open(out, 'w').write(f'(window.ShashkiBodies = window.ShashkiBodies || {{}}).{name} = {s};\n'); return tot, len(s), {k: len(base64.b64decode(v['i'])) // 6 for k, v in D['parts'].items()}

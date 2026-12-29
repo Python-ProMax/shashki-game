@@ -4,7 +4,7 @@ const { World, WEATHER, GARAGE, LEVELS, levelFits, clamp } = globalThis.Shashki;
 const { packCar, STATE, WRECKED } = globalThis.ShashkiNet;
 
 const MAX = 8, COUNTDOWN = 4000, RACE = 180000, STEP = 1 / 30, BACK = 2500, AWAY = 1200, KEEP = 20000;
-const RULES = { mode: ['barrier', 'open'], weather: Object.keys(WEATHER), time: ['day', 'night'], level: Object.keys(LEVELS) };
+const RULES = { mode: ['barrier', 'open', 'empty'], weather: Object.keys(WEATHER), time: ['day', 'night'], level: Object.keys(LEVELS) };
 const num = (v, lo, hi) => Number.isFinite(v) ? clamp(v, lo, hi) : lo;
 // Границы чисел из packPlayer: испорченное сообщение не должно ломать поток
 const LIMITS = [[-1e3, 1e6], [-20, 30], [0, 5000], [-40, 40], [-1, 1], [-1, 1], [0, 20], [-80, 80], [-80, 80], [0, 7], [0, 100], [0, 1e8], [0, 10]];

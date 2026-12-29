@@ -20,10 +20,12 @@
     <label><input type="radio" name="level" value="hardcore" id="l-hardcore"><span>Хардкор</span></label>
   </div></fieldset>
   <p id="levelNote"></p>
-  <fieldset><legend>Встречная полоса</legend><div class="row">
-    <label><input type="radio" name="mode" value="barrier" id="m-barrier"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2" /><path class="wall" d="M21 32V6h6v26z"/></svg>За ограждением</span></label>
-    <label><input type="radio" name="mode" value="open" id="m-open"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2M22 32V2M26 32V2"/></svg>Двойная сплошная</span></label>
+  <fieldset><legend>Дорога</legend><div class="row three">
+    <label><input type="radio" name="mode" value="barrier" id="m-barrier"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2" /><path class="wall" d="M21 32V6h6v26z"/></svg>Встречка закрыта</span></label>
+    <label><input type="radio" name="mode" value="open" id="m-open"><span><svg viewBox="0 0 48 32"><path d="M6 32 18 2M42 32 30 2M22 32V2M26 32V2"/></svg>Встречка открыта</span></label>
+    <label><input type="radio" name="mode" value="empty" id="m-empty"><span><svg viewBox="0 0 48 32"><path d="M8 32 19 2M40 32 29 2M24 32v-6M24 20v-5M24 9V5"/></svg>Пустая трасса</span></label>
   </div></fieldset>
+  <p id="modeNote"></p>
   <fieldset><legend>Погода</legend><div class="row three">
     <label><input type="radio" name="weather" value="clear" id="w-clear"><span><svg viewBox="0 0 48 32"><circle cx="24" cy="16" r="6"/><path d="M24 2v4M24 26v4M10 16h4M34 16h4M14 6l3 3M31 23l3 3M34 6l-3 3M17 23l-3 3"/></svg>Ясно</span></label>
     <label><input type="radio" name="weather" value="rain" id="w-rain"><span><svg viewBox="0 0 48 32"><path d="M15 18a6 6 0 0 1 1-12 9 9 0 0 1 17 2 5 5 0 0 1 0 10zM18 23l-2 6M25 23l-2 6M32 23l-2 6"/></svg>Дождь</span></label>
@@ -57,6 +59,8 @@
     <label><input type="radio" name="car" value="p91" id="c-p91"><span>P91</span></label>
     <label><input type="radio" name="car" value="f8s" id="c-f8s"><span>F812S</span></label>
     <label><input type="radio" name="car" value="m60" id="c-m60"><span>BM60EM</span></label>
+    <label><input type="radio" name="car" value="byu" id="c-byu"><span>BYU9</span></label>
+    <label><input type="radio" name="car" value="ek9" id="c-ek9"><span>HCEK9</span></label>
   </div></fieldset>
   <div class="model"><svg id="badge" viewBox="0 0 100 80" aria-hidden="true"><path class="frame"/><path class="line"/><path class="mark"/><path class="shade"/></svg><h2 id="carName"></h2></div>
   <p id="about"></p>
@@ -79,7 +83,7 @@
   <div class="tr"><button class="fs full" type="button" aria-label="На весь экран"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="camBtn" type="button" aria-label="Камера"><span class="txt">Камера</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/></svg></button><button id="mute" type="button" aria-label="Звук"><span class="txt">Звук вкл.</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/><path class="cross" d="m17 9 5 6M22 9l-5 6"/></svg></button><button id="pauseBtn" type="button" aria-label="Пауза"><span class="txt">Пауза</span><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></div>
   <div class="mid"><div id="combo"></div><div class="bar"><i id="comboBar"></i></div><div id="pops" aria-live="off"></div></div>
   <div id="wrong" hidden>Встречка: очки ×3</div>
-  <div id="still" hidden><b id="stillN">10</b><span>Не стой! Трасса живая</span></div>
+  <div id="still" hidden><b id="stillN">10</b><span id="stillWord">Не стой! Трасса живая</span></div>
   <div id="hint" hidden><p class="desk"><kbd>W</kbd> газ <kbd>S</kbd> тормоз <kbd>A</kbd> <kbd>D</kbd> руль <kbd>C</kbd> камера <kbd>P</kbd> пауза</p><p id="stickHint"></p><p class="desk"><kbd>W</kbd> + <kbd>S</kbd> на месте: раскрутить мотор. Отпустите <kbd>S</kbd>, и машина выстрелит.</p><p class="mob">Слева руль, справа педали: тормоз и газ. Обе педали на месте раскручивают мотор.</p><p>Обгоняйте впритирку то слева, то справа: за каждую шашку очки удваиваются.</p></div>
   <div class="dash"><svg id="gate" viewBox="0 0 150 170" role="img" aria-label="Рычаг коробки передач"></svg><div class="dials"><svg id="dial" viewBox="0 0 240 240" role="img" aria-label="Тахометр и скорость"></svg><div class="hp"><span>Прочность</span><i><b id="health"></b></i></div></div></div>
   <div class="pads wheel" data-zone="left right"><i data-hold="left"><svg viewBox="0 0 24 24"><path d="M15 4 7 12l8 8"/></svg></i><i data-hold="right"><svg viewBox="0 0 24 24"><path d="m9 4 8 8-8 8"/></svg></i></div>
@@ -99,7 +103,7 @@
   <section><div class="code"><span>Код комнаты</span><b id="roomCode"></b></div><button id="roomLink" type="button">Скопировать ссылку</button><h2 id="rosterTitle">Игроки</h2><ol id="roster"></ol></section>
   <section><label class="field">Ваша машина<select id="roomCar"></select></label>
   <div class="pair"><label class="field">Сложность<select id="roomLevel"><option value="easy">Лёгкий</option><option value="medium">Средний</option><option value="hard">Сложный</option><option value="hardcore">Хардкор</option></select></label>
-  <label class="field">Встречка<select id="roomMode"><option value="barrier">Закрыта</option><option value="open">Открыта</option></select></label>
+  <label class="field">Дорога<select id="roomMode"><option value="barrier">Встречка закрыта</option><option value="open">Встречка открыта</option><option value="empty">Пустая трасса</option></select></label>
   <label class="field">Погода<select id="roomWeather"><option value="clear">Ясно</option><option value="rain">Дождь</option><option value="snow">Снег</option></select></label>
   <label class="field">Время<select id="roomTime"><option value="day">День</option><option value="night">Ночь</option></select></label></div>
   <p id="roomNote"></p><button id="roomGo" class="main" type="button">Начать заезд</button><button id="roomLeave" type="button">Выйти из комнаты</button></section></div>
@@ -108,8 +112,8 @@
 <div id="over" class="sheet" hidden><h2 id="overTitle"></h2><div id="overScore"></div><p id="overBest"></p><dl id="overRows"></dl><button id="again" class="main" type="button">Ещё раз</button><button id="toMenu2" type="button">Сменить машину и условия</button></div>
 <dialog id="credits"><h2>Авторы звуков</h2><p>Записи изменены: порезаны, выровнены и сжаты. Авторы с игрой не связаны.</p><ul>
   <li><b>Мотор HNX</b> Real 3.2 V6 VTEC, выхлоп: <a href="https://freesound.org/people/EvanBoyerman/sounds/754775/" target="_blank" rel="noopener">754775</a>, <a href="https://freesound.org/people/EvanBoyerman/sounds/754777/" target="_blank" rel="noopener">754777</a>, <a href="https://freesound.org/people/EvanBoyerman/sounds/755999/" target="_blank" rel="noopener">755999</a>, EvanBoyerman, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
-  <li><b>HNX, верхние обороты</b> <a href="https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus" target="_blank" rel="noopener">Honda S2000, engine and exhaust sound</a>, Y Racing, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
-  <li><b>Мотор MGA45</b> <a href="https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus" target="_blank" rel="noopener">Honda S2000, рядная четвёрка 2,0 л</a>, Y Racing, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
+  <li><b>HNX и HCEK9, верхние обороты</b> <a href="https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus" target="_blank" rel="noopener">Honda S2000, engine and exhaust sound</a>, Y Racing, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
+  <li><b>Моторы MGA45 и HCEK9</b> <a href="https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus" target="_blank" rel="noopener">Honda S2000, рядная четвёрка 2,0 л</a>, Y Racing, <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></li>
   <li><b>MGA45, холостой ход</b> Mini Cooper S 2019, контактный микрофон: <a href="https://freesound.org/people/TheLittleCrow/sounds/669618/" target="_blank" rel="noopener">669618</a>, TheLittleCrow, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Мотор FGT500</b> V8 350, прогазовки; Chrysler, холостой ход: <a href="https://freesound.org/people/lonemonk/sounds/238847/" target="_blank" rel="noopener">238847</a>, <a href="https://freesound.org/people/lonemonk/sounds/240671/" target="_blank" rel="noopener">240671</a>, lonemonk, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Мотор LDP</b> Lada Niva, холостой ход и обороты: <a href="https://freesound.org/people/dobrymolodec/sounds/187029/" target="_blank" rel="noopener">187029</a>, dobrymolodec, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
@@ -118,7 +122,7 @@
   <li><b>Мотор MG124E500, холостой</b> Mercedes C140, V8 5,0 л M119: <a href="https://freesound.org/people/erazor83/sounds/788806/" target="_blank" rel="noopener">788806</a>, erazor83, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>
   <li><b>Мотор MG124E500, обороты</b> Mercedes G500, V8: <a href="https://freesound.org/people/robin.kaf/sounds/711875/" target="_blank" rel="noopener">711875</a>, robin.kaf, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
   <li><b>Мотор TLC200</b> Mercedes G500, V8: <a href="https://freesound.org/people/robin.kaf/sounds/711875/" target="_blank" rel="noopener">711875</a>, robin.kaf, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
-  <li><b>Мотор XiU7u</b> Tesla Model S Plaid, разгон: <a href="https://freesound.org/people/justVova/sounds/761685/" target="_blank" rel="noopener">761685</a>, justVova, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
+  <li><b>Моторы XiU7u и BYU9</b> Tesla Model S Plaid, разгон: <a href="https://freesound.org/people/justVova/sounds/761685/" target="_blank" rel="noopener">761685</a>, justVova, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Мотор BM90F</b> BMW M6, V8: <a href="https://freesound.org/people/Kinoton/sounds/478597/" target="_blank" rel="noopener">478597</a>, Kinoton, <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a></li>
   <li><b>Мотор BM90F, сброс газа</b> BMW M5, V8, прогазовки: <a href="https://freesound.org/people/Omidzamani/sounds/755507/" target="_blank" rel="noopener">755507</a>, Omidzamani, <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noopener">CC BY-NC 4.0</a></li>
   <li><b>Мотор P91</b> Porsche 911, оппозитная шестёрка: <a href="https://freesound.org/people/jerry.berumen/sounds/772802/" target="_blank" rel="noopener">772802</a>, jerry.berumen, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></li>

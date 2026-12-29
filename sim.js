@@ -27,6 +27,8 @@
     p91: { w: 1.9, l: 4.551, h: 1.3 },
     f8s: { w: 1.96, l: 4.657, h: 1.276 },
     m60: { w: 1.846, l: 4.855, h: 1.469 },
+    byu: { w: 2.029, l: 4.966, h: 1.295 },
+    ek9: { w: 1.775, l: 4.185, h: 1.36 },
     sedan: { w: 1.82, l: 4.6, h: 1.45 },
     hatch: { w: 1.78, l: 4.0, h: 1.5 },
     suv: { w: 1.94, l: 4.75, h: 1.76 },
@@ -131,6 +133,14 @@
     m60: {
       name: 'BM60EM', steady: true, base: 2.889, nose: 0.52, box: 'robot', pull: 167, redline: 8250, idle: 800, drag: 344, hold: 0.88, bite: 1.05, shift: 0.12, drive: 'rear', power: 510, slide: 0.2,
       tops: [20.4, 30.7, 45, 58.5, 70.2, 81.4, 98], curve: [[0, 0.45], [1000, 0.58], [3000, 0.82], [5000, 0.95], [6100, 1], [8250, 0.92]]
+    },
+    byu: {
+      name: 'BYU9', steady: true, base: 2.9, nose: 0.46, box: 'electric', pull: 2600, redline: 30500, idle: 0, drag: 750, hold: 1, bite: 1.44, shift: 0.01, drive: 'all', power: 2300, slide: 0.03,
+      tops: [150], curve: [[0, 1], [6000, 1], [9000, 0.8], [13000, 0.62], [20000, 0.47], [30500, 0.38]], stops: 1.15, sharp: 1.15, lean: 0.4, range: 20000
+    },
+    ek9: {
+      name: 'HCEK9', steady: true, base: 2.62, nose: 0.55, box: 'manual', pull: 1500, redline: 11000, idle: 1100, drag: 898, hold: 0.96, bite: 1.42, shift: 0.09, drive: 'all', power: 5000, slide: 0.12,
+      tops: [30, 55, 88, 128, 175, 235], curve: [[0, 0.16], [2500, 0.24], [4500, 0.5], [6500, 0.95], [9500, 1], [11000, 0.93]], lag: 0.45, vtec: { rpm: 6500, gain: 0.2 }, stops: 1.15, sharp: 1.1, lean: 0.7
     }
   };
 
@@ -167,9 +177,9 @@
     };
   }
 
-  // mode: 'barrier' — встречка за ограждением; 'open' — двойная сплошная, выезжать можно.
+  // mode: 'barrier' — встречка за ограждением; 'open' — двойная сплошная, выезжать можно; 'empty' — та же дорога с ограждением, но без единой машины.
   function roadFor(mode) {
-    const barrier = mode === 'barrier';
+    const barrier = mode !== 'open';
     const median = barrier ? 2.0 : 0.7;
     const right = OWN * LANE;
     const left = -median - ONCOMING * LANE;
@@ -186,7 +196,7 @@
 
   class World {
     constructor({ mode = 'barrier', weather = 'clear', level = 'medium', seed = 1 } = {}) {
-      this.mode = mode;
+      this.mode = mode; this.empty = mode === 'empty';
       this.weather = weather;
       this.wx = WEATHER[weather];
       this.level = LEVELS[level];
@@ -205,7 +215,7 @@
         id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0, turn: 0, latG: 0,
         input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
         gear: 1, col: 0, row: 1, rpm: 3000, shiftT: 0, vtec: 0, boost: 0, limit: 0, acc: 0, load: 0, wheel: 0, burn: 0, launch: 0, hot: 0, under: 0, held: 0, still: 0, charge: 1, loose: 0, fish: 0, why: '',
-        score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
+        score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0, clock: 0, mark: 0, marks: {}
       };
       p.px = p.x; p.ps = p.s; p.pyaw = 0;
       return p;
@@ -250,6 +260,7 @@
     }
 
     fill(p) {
+      if (this.empty) return;
       for (let lane = 0; lane < OWN; lane++) {
         for (let s = p.s + 95 + this.rand() * 60; s < p.s + this.wx.sight; s += Math.max(26, this.gap(lane, 1, 0)))
           if (!this.crowded(s, 1)) this.spawn(lane, 1, s);
@@ -260,6 +271,7 @@
 
     // Игроки, которые едут рядом, делят один участок потока; кто уехал далеко, получает свой.
     feed() {
+      if (this.empty) return;
       const far = this.wx.sight, packs = [];
       for (const p of this.players.length > 1 ? this.players.slice().sort((a, b) => a.s - b.s) : this.players) {
         const last = packs[packs.length - 1];
@@ -527,8 +539,8 @@
       if (p.vs < 0.2 && p.wrecked) { p.vx *= 1 - 4 * dt; p.yawRate *= 1 - 4 * dt; }
       p.x += p.vx * dt;
       p.s += p.vs * dt;
-      // Батарея: разряжается с каждым метром, пустая больше не тянет
-      if (p.car.range && !p.free && p.charge) {
+      // Батарея: разряжается с каждым метром, пустая больше не тянет. На пустой трассе не садится, чтобы не обрывать замер
+      if (p.car.range && !p.free && !this.empty && p.charge) {
         const was = p.charge;
         p.charge = Math.max(0, was - p.vs * dt / p.car.range);
         for (const k of [0.2, 0.1, 0]) if (was > k && p.charge <= k) { this.emit('charge', { player: p.id, left: k }); break; }
@@ -717,8 +729,14 @@
       if (wrongWay) p.oncomingM += p.vs * dt;
       p.wrongWay = wrongWay;
       p.topSpeed = Math.max(p.topSpeed, p.vs);
+      // Пустая трасса: очков нет, в счёт идёт лучшая скорость. Секундомер запускается, когда машина трогается с места.
+      if (this.empty) {
+        p.score = p.topSpeed * KMH;
+        if (p.vs < 0.3) { p.clock = 0; p.mark = 0; } else p.clock += dt;
+        if (p.vs * KMH >= (p.mark + 1) * 100) { p.mark++; p.marks[p.mark] = Math.min(p.marks[p.mark] || Infinity, p.clock); this.emit('mark', { player: p.id, v: p.mark * 100, t: p.clock }); }
+      }
       // Стоять посреди трассы можно не дольше десяти секунд
-      p.still = p.vs < 1 && !p.free ? p.still + dt : 0;
+      p.still = p.vs < 1 && !p.free && !(this.empty && p.topSpeed < 1) ? p.still + dt : 0;
       if (!p.charge && p.still >= 1) this.fail(p, 'empty');
       else if (p.still >= IDLE) this.fail(p, 'idle');
       if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }

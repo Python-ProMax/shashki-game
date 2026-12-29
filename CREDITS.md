@@ -5,8 +5,8 @@
 | Звук в игре | Запись | Автор | Лицензия |
 | --- | --- | --- | --- |
 | Мотор HNX | Real 3.2 V6 VTEC, выхлоп: [754775](https://freesound.org/people/EvanBoyerman/sounds/754775/), [754777](https://freesound.org/people/EvanBoyerman/sounds/754777/), [755999](https://freesound.org/people/EvanBoyerman/sounds/755999/) | EvanBoyerman | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| HNX, верхние обороты | [Honda S2000, engine and exhaust sound](<https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus>) | Y Racing | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
-| Мотор MGA45 | [Honda S2000, рядная четвёрка 2,0 л](<https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus>) | Y Racing | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| HNX и HCEK9, верхние обороты | [Honda S2000, engine and exhaust sound](<https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus>) | Y Racing | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| Моторы MGA45 и HCEK9 | [Honda S2000, рядная четвёрка 2,0 л](<https://commons.wikimedia.org/wiki/File:Honda_S2000_-_engine_and_exhaust_sound_(YouTube_aTd8viYxxnU).opus>) | Y Racing | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | MGA45, холостой ход | Mini Cooper S 2019, контактный микрофон: [669618](https://freesound.org/people/TheLittleCrow/sounds/669618/) | TheLittleCrow | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Мотор FGT500 | V8 350, прогазовки; Chrysler, холостой ход: [238847](https://freesound.org/people/lonemonk/sounds/238847/), [240671](https://freesound.org/people/lonemonk/sounds/240671/) | lonemonk | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Мотор LDP | Lada Niva, холостой ход и обороты: [187029](https://freesound.org/people/dobrymolodec/sounds/187029/) | dobrymolodec | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
@@ -15,7 +15,7 @@
 | Мотор MG124E500, холостой | Mercedes C140, V8 5,0 л M119: [788806](https://freesound.org/people/erazor83/sounds/788806/) | erazor83 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Мотор MG124E500, обороты | Mercedes G500, V8: [711875](https://freesound.org/people/robin.kaf/sounds/711875/) (только некоммерческое использование, для магазинов приложений заменить) | robin.kaf | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Мотор TLC200 | Mercedes G500, V8: [711875](https://freesound.org/people/robin.kaf/sounds/711875/) (только некоммерческое использование, для магазинов приложений заменить) | robin.kaf | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
-| Мотор XiU7u | Tesla Model S Plaid, разгон: [761685](https://freesound.org/people/justVova/sounds/761685/) | justVova | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| Моторы XiU7u и BYU9 | Tesla Model S Plaid, разгон: [761685](https://freesound.org/people/justVova/sounds/761685/) | justVova | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Мотор BM90F | BMW M6, V8: [478597](https://freesound.org/people/Kinoton/sounds/478597/) | Kinoton | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | Мотор BM90F, сброс газа | BMW M5, V8, прогазовки: [755507](https://freesound.org/people/Omidzamani/sounds/755507/) (только некоммерческое использование, для магазинов приложений заменить) | Omidzamani | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Мотор P91 | Porsche 911, оппозитная шестёрка: [772802](https://freesound.org/people/jerry.berumen/sounds/772802/) | jerry.berumen | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -41,7 +41,7 @@
 
 Свист турбины, вой компрессора, сброс клапана и свист ветра считаются в браузере.
 
-Машины HNX, MGA45, FGT500, LDP, BMX5M, BM34E525, BM36E325, MG124E500, TLC200, XiU7u, BM90F, P91, F812S и BM60EM, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
+Машины HNX, MGA45, FGT500, LDP, BMX5M, BM34E525, BM36E325, MG124E500, TLC200, XiU7u, BM90F, P91, F812S, BM60EM, BYU9 и HCEK9, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
 
 3D-графика: [three.js](https://threejs.org), лицензия MIT.
 

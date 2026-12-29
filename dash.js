@@ -66,7 +66,7 @@
       this.gate.style.display = 'none'; this.gate.classList.remove('live', 'grab'); this.dial.classList.remove('beep');
     }
     updateCharge(p, kmh, put) {
-      put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; });
+      put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; this.speed.classList.toggle('long', v.length > 3); this.speed.classList.toggle('huge', v.length > 4); });
       put('c', Math.ceil(p.charge * 100), v => {
         this.left.textContent = v + '%';
         this.dial.dataset.low = v <= 10 ? '2' : v <= 25 ? '1' : '';
@@ -147,7 +147,7 @@
       const put = (k, v, f) => { if (this.seen[k] !== v) { this.seen[k] = v; f(v); } };
       if (p.car.range) return this.updateCharge(p, kmh, put);
       this.needle.setAttribute('transform', `rotate(${this.ang(clamp(p.rpm, 0, this.max)).toFixed(2)} 120 120)`);
-      put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; });
+      put('v', String(Math.round(p.vs * kmh)), v => { this.speed.textContent = v; this.speed.classList.toggle('long', v.length > 3); this.speed.classList.toggle('huge', v.length > 4); });
       const label = this.box === 'auto' ? 'D' : this.box === 'robot' ? 'D' + p.gear : p.gear || 'N';
       put('g', label, v => { this.gear.textContent = v; });
       put('hot', p.stick !== 'auto' && p.rpm > p.car.redline * 0.93, v => this.dial.classList.toggle('beep', v));

@@ -31,10 +31,12 @@
     m90: { r: 0.35, wheels: [1.6035, -1.3785], radii: [0.35, 0.354], track: [0.8125, 0.797], front: { y: 0.835, h: 0.075 }, back: { y: 0.985, h: 0.085 }, name: { y: 0.77, h: 0.045, x: -0.5 } },
     p91: { r: 0.343, wheels: [1.2595, -1.1905], radii: [0.343, 0.364], track: [0.7915, 0.8], front: { y: 0.615, h: 0.075 }, back: { y: 0.8, h: 0.05 }, name: { y: 0.672, h: 0.045 } },
     f8s: { r: 0.35, wheels: [1.345, -1.375], radii: [0.35, 0.364], track: [0.836, 0.8225], front: { y: 0.535, h: 0.07 }, back: { y: 0.87, h: 0.055 }, name: { y: 0.55, h: 0.05 } },
-    m60: { r: 0.343, wheels: [1.5955, -1.2935], radii: [0.343, 0.341], track: [0.79, 0.783], front: { y: 0.785, h: 0.07 }, back: { y: 0.96, h: 0.08 }, name: { y: 0.77, h: 0.045, x: -0.47 } }
+    m60: { r: 0.343, wheels: [1.5955, -1.2935], radii: [0.343, 0.341], track: [0.79, 0.783], front: { y: 0.785, h: 0.07 }, back: { y: 0.96, h: 0.08 }, name: { y: 0.77, h: 0.045, x: -0.47 } },
+    byu: { r: 0.352, wheels: [1.5, -1.4], radii: [0.352, 0.362], track: [0.835, 0.815], front: { y: 0.5, h: 0.055 }, back: { y: 0.88, h: 0.05 }, name: { y: 0.685, h: 0.045 } },
+    ek9: { r: 0.306, wheels: [1.315, -1.305], radii: [0.306, 0.306], track: [0.75, 0.745], front: { y: 0.617, h: 0.062 }, back: { y: 0.875, h: 0.06 }, name: { y: 0.62, h: 0.05, x: -0.4 } }
   };
   const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f,
-    gap: 0x020202, gloss: 0x07080a, carbon: 0x101114, silver: 0x8d9398, lampin: 0x2a2d31, tailoff: 0x6a0b0c, amberin: 0x8a4508, fog: 0xd8dee2, red_: 0xa8130f, tri: 0x2a4a9a, yellow: 0xe0b000, wood: 0x4a2410,
+    gap: 0x020202, gloss: 0x07080a, carbon: 0x101114, silver: 0x8d9398, lampin: 0x2a2d31, tailoff: 0x6a0b0c, amberin: 0x8a4508, fog: 0xd8dee2, red_: 0xa8130f, tri: 0x2a4a9a, yellow: 0xe0b000, bronze: 0x8c6239, wood: 0x4a2410,
     liner: 0x8f8b84, carpet: 0x141517, door: 0x1b1c1f, door2: 0x26282b, dash: 0x1a1b1e, dash2: 0x232529, leather: 0x141517, seat: 0x222427, seat2: 0x2c2f33 };
   // Обивка: seat — кресла, seat2 — вставки в них и в дверях, liner — потолок
   const TRIM = {
@@ -42,7 +44,8 @@
     ldp: { seat: 0x3f444a, seat2: 0x555c64, door2: 0x4a5057, dash: 0x26282c, dash2: 0x34373c, liner: 0xa9a7a0 }, bmx: { seat: 0x8c4a26, seat2: 0x7a3f20, door2: 0x7a3f20 }, e34: { seat: 0x3c3f42, seat2: 0x4b4f53, door2: 0x44484c, liner: 0xa09c92 },
     e36: { seat: 0x1d1e20, seat2: 0x34373b, door2: 0x2a2c2f, liner: 0x9a968d }, mgw: { seat: 0x77624a, seat2: 0x6a563f, door2: 0x6a563f, dash2: 0x3a3128, liner: 0xaaa394 }, tlc: { seat: 0xa08c70, seat2: 0x937f64, door2: 0x937f64, dash2: 0x5a4c3c, liner: 0xb4ab9a },
     xiu: { seat: 0x17181a, seat2: 0xc79a10, door2: 0x222326, liner: 0x2c2d2f }, m90: { seat: 0x7d4a2a, seat2: 0x6d3f23, door2: 0x6d3f23, liner: 0x55534f }, p91: { seat: 0x6e1a18, seat2: 0x5d1513, door2: 0x5d1513, liner: 0x3c3c3d },
-    f8s: { seat: 0x9a5a2c, seat2: 0x844a22, door2: 0x844a22, liner: 0x2e2e30 }, m60: { seat: 0x8a7a66, seat2: 0x7b6c59, door2: 0x7b6c59, liner: 0xa39c8f }
+    f8s: { seat: 0x9a5a2c, seat2: 0x844a22, door2: 0x844a22, liner: 0x2e2e30 }, m60: { seat: 0x8a7a66, seat2: 0x7b6c59, door2: 0x7b6c59, liner: 0xa39c8f },
+    byu: { seat: 0x1b1c22, seat2: 0x4a3fb0, door2: 0x2a2840, liner: 0x26272b }, ek9: { seat: 0x8c1216, seat2: 0x6d0e11, door2: 0x7d1013, liner: 0x8d8a84 }
   };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};
   const INSIDE = 'liner carpet door door2 dash dash2 leather seat seat2 wood'.split(' ');
@@ -63,7 +66,8 @@
   // name — ключ модели, part — body, popup, wheelF или wheelR
   function modelGeo(name, part) {
     const key = name + part, of = m => part.startsWith('wheel') ? 'trim' : GROUPS[m] || 'trim';
-    return geoCache[key] || (geoCache[key] = name === 'hnx' ? Scenery.split(window.ShashkiHNX[part], 5000, SKIN, of) : Scenery.split(window.ShashkiModels[name][part], 4000, SKIN, of));
+    const own = bodies()[name] && bodies()[name][part];   // колёса, собранные кузницей вместе с кузовом
+    return geoCache[key] || (geoCache[key] = own ? Scenery.split(own, 4000, SKIN, of, false, true) : name === 'hnx' ? Scenery.split(window.ShashkiHNX[part], 5000, SKIN, of) : Scenery.split(window.ShashkiModels[name][part], 4000, SKIN, of));
   }
   // Точка кузова на оси машины на высоте y: насколько далеко вперёд (или назад) выступает поверхность
   function edgeAt(name, x, y, back) {
@@ -422,7 +426,7 @@
       if (w / h > 3.2) {   // узкий экран: только цифры и полоска
         c.fillStyle = '#eef1f3'; c.font = `700 ${h * 0.62}px Arial, sans-serif`; c.fillText(Math.round(kmh), w * 0.5, h * 0.44); c.font = `600 ${h * 0.3}px Arial, sans-serif`; c.fillText(gear, w * 0.14, h * 0.44); c.fillStyle = '#26313c'; c.fillRect(w * 0.08, h * 0.84, w * 0.84, h * 0.06); c.fillStyle = hot; c.fillRect(w * 0.08, h * 0.84, w * 0.84 * Math.min(1, kmh / top), h * 0.06);
       } else {
-        const step = top > 260 ? 40 : 20, speed = []; for (let v = 0; v <= top; v += step) speed.push(String(v)); const max = (speed.length - 1) * step;
+        const step = top > 600 ? 100 : top > 400 ? 60 : top > 260 ? 40 : 20, speed = []; for (let v = 0; v <= top; v += step) speed.push(String(v)); const max = (speed.length - 1) * step;
         gauge(w * 0.24, y, r, kmh / max, speed, 'км/ч', 1);
         if (E) gauge(w * 0.76, y, r, Math.max(0, Math.min(1, p.input.gas ? 0.25 + 0.7 * kmh / top : 0.12)), ['0', '25', '50', '75', '100'], 'кВт %', 1); else gauge(w * 0.76, y, r, p.rpm / (n * 1000), Array.from({ length: n + 1 }, (_, i) => String(i)), 'об/мин ×1000', red / (n * 1000) * 0.94);
         c.fillStyle = hot; c.font = `700 ${h * 0.26}px Arial, sans-serif`; c.fillText(gear, w * 0.5, h * 0.4); c.fillStyle = '#eef1f3'; c.font = `600 ${h * 0.15}px Arial, sans-serif`; c.fillText(Math.round(kmh), w * 0.5, h * 0.66);

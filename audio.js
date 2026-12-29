@@ -4,11 +4,14 @@
   const { clamp } = Shashki;
   const PAD = 0.1;                       // запас по краям каждой петли: MP3 сдвигает начало
   const HORNS = [['horn1s', 'horn1'], ['horn2', 'horn2'], ['horn3s', 'horn3'], ['horn4', 'horn4']];
-  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500, bmx: 7000, e34: 6500, e36: 6500, mgw: 6000, tlc: 5600, xiu: 27200, m90: 7000, p91: 7500, f8s: 8900, m60: 8250 };
-  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8, bmx: 0.86, e34: 0.8, e36: 0.84, mgw: 0.82, tlc: 0.74, xiu: 0.62, m90: 0.86, p91: 0.84, f8s: 0.84, m60: 0.86 };   // записи разной громкости, здесь они выровнены
-  const SPOOL = { mga: 1, bmx: 0.6, m90: 0.6, p91: 0.75 };                    // свист турбин
-  const POPS = { mga: [1, 0.45], bmx: [2, 0.4], m90: [2, 0.4], m60: [1, 0.35], f8s: [2, 0.45], p91: [1, 0.35] };   // хлопки при переключении вверх
+  const REDLINE = { hnx: 8000, mga: 7200, fgt: 6400, ldp: 6500, bmx: 7000, e34: 6500, e36: 6500, mgw: 6000, tlc: 5600, xiu: 27200, m90: 7000, p91: 7500, f8s: 8900, m60: 8250, byu: 30500, ek9: 11000 };
+  const LOUD = { hnx: 0.55, mga: 0.88, fgt: 0.8, ldp: 0.8, bmx: 0.86, e34: 0.8, e36: 0.84, mgw: 0.82, tlc: 0.74, xiu: 0.62, m90: 0.86, p91: 0.84, f8s: 0.84, m60: 0.86, byu: 0.62, ek9: 0.95 };   // записи разной громкости, здесь они выровнены
+  const SPOOL = { mga: 1, bmx: 0.6, m90: 0.6, p91: 0.75, ek9: 1.5 };                    // свист турбин
+  const POPS = { mga: [1, 0.45], bmx: [2, 0.4], m90: [2, 0.4], m60: [1, 0.35], f8s: [2, 0.45], p91: [1, 0.35], ek9: [3, 0.6] };   // хлопки при переключении вверх
   const SOFT = { ldp: 0.6, tlc: 0.7 };                                        // верх почти не раскрывается: мотор звучит глуше
+  // Машины без своей записи: BYU9 звучит моторами XiU7u, HCEK9 — рядной четвёркой MGA45, а на злых кулачках записью HNX
+  const voice = car => car === 'byu' ? window.ShashkiEngines.xiu : car === 'ek9' ? window.ShashkiEngines.mga.concat(window.ShashkiEngines.hnx.filter(l => l.kind === 'cam')) : window.ShashkiEngines[car];
+  const VOLT = { xiu: 1, byu: 1 };                                            // электромобили
   const bytes = b64 => Uint8Array.from(atob(b64), ch => ch.charCodeAt(0)).buffer;
   const pick = list => list[Math.floor(Math.random() * list.length)];
 
@@ -51,7 +54,7 @@
     loadEngine(car) {
       if (this.engines[car]) return this.engines[car].ready;
       const e = this.engines[car] = { loops: [], on: [], off: [], cam: [] };
-      e.ready = Promise.all(window.ShashkiEngines[car].map(async l => {
+      e.ready = Promise.all(voice(car).map(async l => {
         const s = this.loop(await this.ctx.decodeAudioData(bytes(l.data)), l.len, this.tone);
         e.loops.push(Object.assign(s, { kind: l.kind, rpm: l.rpm, unit: l.len / l.cycles / 120 }));   // unit × обороты = скорость воспроизведения
       })).then(() => { for (const k of ['on', 'off', 'cam']) e[k] = e.loops.filter(l => l.kind === k).sort((a, b) => a.rpm - b.rpm); });
@@ -90,7 +93,7 @@
       const t = this.ctx.currentTime, on = active ? 1 : 0, v = p.vs;
       const set = (a, x, k = 0.06) => a.setTargetAtTime(x, t, k), tex = (n, x, k) => { if (this.tex[n]) set(this.tex[n].gain, on * x, k); };
       this.motor(p, on, set);
-      set(this.wind.g.gain, on * Math.pow(v / 75, 2) * 0.16); set(this.wind.b.frequency, 260 + v * 9);
+      set(this.wind.g.gain, on * Math.min(Math.pow(v / 75, 2) * 0.16, 0.5)); set(this.wind.b.frequency, 260 + v * 9);
       // Ветер задувает в микрофон камеры: слышно примерно со 100 км/ч, дальше всё сильнее и порывами
       const blow = clamp((v - 25) / 40, 0, 1.2); tex('gust', blow * blow * (0.25 + 0.75 * gust) * 0.9, 0.12); if (this.tex.gust) set(this.tex.gust.rate, 0.85 + 0.3 * blow + 0.15 * gust, 0.2);
       const road = clamp(v / 55, 0, 1.3), dry = weather === 'clear';
@@ -108,13 +111,13 @@
       tex('scrape', p.scrape > 0.4 && v > 3 ? 0.75 : 0, 0.03);
     }
     motor(p, on, set) {
-      const e = this.engines[this.car], rpm = Math.max(this.car === 'xiu' ? 1 : 500, p.rpm), k = rpm / REDLINE[this.car];
+      const e = this.engines[this.car], rpm = Math.max(VOLT[this.car] ? 1 : 500, p.rpm), k = rpm / REDLINE[this.car];
       const load = p.limit > 0 ? 0 : clamp(p.load, 0, 1), cam = e.cam.length ? p.vtec : 0, gas = p.wrecked ? 0 : p.input.gas;
       const pull = Math.sin(load * Math.PI / 2), rest = Math.cos(load * Math.PI / 2);
       this.mix(e.on, rpm, pull * (1 - 0.45 * cam), set);
       this.mix(e.off, rpm, rest * 0.55, set);
       this.mix(e.cam, rpm, pull * cam * 0.95, set);
-      const soft = SOFT[this.car] || 1, volt = this.car === 'xiu';
+      const soft = SOFT[this.car] || 1, volt = !!VOLT[this.car];
       set(this.tone.frequency, 1500 + soft * 5200 * k * (0.35 + 0.65 * load) + 9000 * cam * load, 0.03);
       set(this.bite.gain, soft < 1 ? -2 : 1 + 3 * k * load + 4 * cam * load, 0.03);
       set(this.engine.gain, on * (p.wrecked ? 0 : LOUD[this.car] * (volt ? clamp(k * 6, 0, 1) * (0.55 + 0.45 * load) : 0.6 + 0.4 * k + 0.5 * cam * load)), p.wrecked ? 0.25 : 0.025);

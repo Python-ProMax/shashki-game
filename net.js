@@ -26,7 +26,7 @@
 
     // Место на дороге от сервера: на старте или после аварии. Счёт и достижения остаются.
     place(p, { s, lane, v, n: turn }) {
-      const n = this.newPlayer(lane, p.type), keep = ['id', 'input', 'score', 'topCombo', 'topSpeed', 'passes', 'tight', 'weaves', 'oncomingM'];
+      const n = this.newPlayer(lane, p.type), keep = ['id', 'input', 'score', 'topCombo', 'topSpeed', 'passes', 'tight', 'weaves', 'oncomingM', 'marks'];
       for (const k of keep) delete n[k];
       if (p.charge > 0.05) n.charge = p.charge;
       this.jumped += p.placed ? s - p.s : s;

@@ -262,7 +262,7 @@ class Body:
             o = c + e * pitch * k; hit = pg.intersection(LineString([o - d * R, o + d * R]))
             for g in (hit.geoms if hasattr(hit, 'geoms') else [hit]):
                 if g.is_empty or g.geom_type != 'LineString' or g.length < 0.006: continue
-                p, nn = s.lay(kind, g.coords, deep, 0.03); s.put(mat, tube(p, r, n, squash=squash if abs(d[1]) > 0.5 else 1 / squash * 0.6))
+                p, nn = s.lay(kind, g.coords, deep, 0.03); np.ptp(p, axis=0).max() > .004 and s.put(mat, tube(p, r, n, squash=squash if abs(d[1]) > 0.5 else 1 / squash * 0.6))
 
     # ——— Выгрузка ———
     def flush(s, mat='paint'): s.put(mat, (s.V, s.F), base=True); s.F = s.F[:0]

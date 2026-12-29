@@ -135,6 +135,13 @@ test('вход посреди заезда, итоги и второй заез�
   assert.ok(a.me.score < 100);
 });
 
+test('пустая трасса: потока нет, в счёт идёт скорость', () => {
+  const r = new (require('./room.js').Room)('00001', { mode: 'empty' }), w = new globalThis.Shashki.World({ mode: 'empty' }), p = w.addPlayer(1, 'ek9');
+  assert.equal(r.set.mode, 'empty'); p.input.gas = 1;
+  for (let i = 0; i < 60 * 120; i++) w.step(1 / 120);
+  assert.equal(w.cars.length, 0); assert.ok(p.vs * 3.6 > 1500 && Math.abs(p.score - p.topSpeed * 3.6) < 1e-6 && p.marks[8] > p.marks[5]);
+});
+
 test('далеко разъехавшиеся игроки не раздувают поток', () => {
   const w = new World({ seed: 3 }); w.addPlayer(1, 'hnx'); w.addPlayer(2, 'hnx').s = 9000;
   for (let i = 0; i < 3000; i++) { w.players.forEach((p, k) => { p.s += (k ? 60 : 30) / 30; p.vs = k ? 60 : 30; }); w.moveCars(1 / 30); w.feed(); }

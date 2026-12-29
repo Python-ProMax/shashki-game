@@ -19,7 +19,7 @@ button{font:inherit;color:inherit;cursor:pointer;min-height:4.4rem;touch-action:
 h1{font-size:5rem;font-weight:800;line-height:.95;margin-bottom:1rem}
 legend{font-size:1.7rem;padding:0;margin-bottom:.6rem}
 fieldset{margin-bottom:1.2rem}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr);gap:.5rem}.four label span{font-size:1.55rem;padding:.7rem .2rem}.cars{grid-template-columns:repeat(5,1fr);gap:.4rem}.cars label span{font-size:1.2rem;letter-spacing:-.03em;padding:.5rem 0;min-height:3.6rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}.three{grid-template-columns:repeat(3,1fr)}.four{grid-template-columns:repeat(4,1fr);gap:.5rem}.four label span{font-size:1.55rem;padding:.7rem .2rem}.cars{grid-template-columns:repeat(4,1fr);gap:.4rem}.cars label span{font-size:1.2rem;letter-spacing:-.03em;padding:.5rem 0;min-height:3.6rem}
 label{position:relative;cursor:pointer}
 label input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
 label span{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.3rem;min-height:4.4rem;padding:.7rem .6rem;border-radius:.9rem;background:var(--deep);font-size:1.7rem;font-weight:700;line-height:1.1;text-align:center}
@@ -68,7 +68,7 @@ kbd{font:inherit;font-weight:700;display:inline-block;min-width:2.5rem;padding:0
 .dials text{text-anchor:middle;fill:#f3f5f6;font-weight:700}.dials .num{font-size:21px}.dials .num.hot{fill:#ff6b5f}.dials .unit{font-size:11.5px;font-weight:500;fill:#aab3bb}
 .dials .kmh{font:700 39px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.02em;text-anchor:end;fill:#8fe3ff}.dials .ghost{opacity:.1}.lcd{fill:#04121a;stroke:#39444d;stroke-width:1.5}.dials .gear{font-size:27px;font-weight:800;fill:var(--go)}
 .dials .cell{fill:none;stroke:#2a323a;stroke-width:17}.dials .cell.on{stroke:#4fd66b}[data-low="1"] .cell.on{stroke:#ffc62b}[data-low="2"] .cell.on{stroke:#ff4b3e}
-.dials .watt{fill:none;stroke:#3fb6ff;stroke-width:5}.dials .watt.bed{stroke:#232b32}.dials .charge{font-size:25px;font-weight:800}.dials .kmh.big{font-size:54px}.dials .range{font-size:21px;font-weight:800;fill:#fff}.dials .bolt-sign{fill:#ffc62b}
+.dials .watt{fill:none;stroke:#3fb6ff;stroke-width:5}.dials .watt.bed{stroke:#232b32}.dials .charge{font-size:25px;font-weight:800}.dials .kmh.big{font-size:54px}.dials .kmh.long{font-size:32px}.dials .kmh.big.long{font-size:43px}.dials .kmh.huge{font-size:25px}.dials .kmh.big.huge{font-size:33px}#hint[data-empty="1"] p:last-child{display:none}.dials .range{font-size:21px;font-weight:800;fill:#fff}.dials .bolt-sign{fill:#ffc62b}
 #dial .lamp{font-size:14px;font-weight:800;fill:#3a4149}#dial .lamp.on{fill:var(--go)}
 .needle path{fill:#ff3b2d}.hub{fill:#1d2126;stroke:#59626a;stroke-width:2}#dial.beep .bezel{fill:#ff3b2d}
 .plate{fill:url(#gMetal);stroke:#1a1e22;stroke-width:3}.lip{fill:none;stroke:#c9d1d7;stroke-width:15;stroke-linecap:round;stroke-linejoin:round}.slot{fill:none;stroke:#07090b;stroke-width:12;stroke-linecap:round;stroke-linejoin:round}
@@ -116,7 +116,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 [data-form=land] .sign{width:min(43%,43rem);max-height:calc(100% - 1.2rem);padding:1.8rem 2.2rem 1.6rem}
 [data-form=land] #terms{left:var(--pl)}[data-form=land] #garage{right:var(--pr)}[data-form=land][data-state=menu] #fsMenu{right:auto;left:50%;transform:translateX(-50%);width:max-content}[data-form=land][data-state=menu] #fsMenu span{display:none}
 
-[data-form=land] #about{display:none}[data-form=land] .start{position:sticky;bottom:-.2rem;z-index:1}
+[data-form=land] #about{display:none}.start{position:sticky;bottom:-.2rem;z-index:1}
 
 /* Стоя игры нет: просьба повернуть телефон закрывает всё */
 [data-form=port] #turn{display:grid;place-content:center;justify-items:center;gap:1rem;position:fixed;inset:0;z-index:9;background:var(--sign);text-align:center}#turn svg{width:14rem;fill:none;stroke:var(--go);stroke-width:1.2;stroke-linecap:round;animation:turn 2.4s ease-in-out infinite}#turn h2{font-size:4rem}#turn p{font-size:2rem}
@@ -191,3 +191,4 @@ body:has(#net:not([hidden])) #fsMenu { display: none !important; }
 [data-form=land] #roomNote, [data-form=land] #netNote { min-height: 0; margin: .6rem 0; }
 [data-form=land] #roster li { min-height: 2.8rem; }
 @media (max-width: 700px) { [data-form=desk] #lobby { grid-template-columns: 1fr; } }
+#modeNote { margin-bottom: 1.2rem; font-size: 1.6rem; line-height: 1.25; }
