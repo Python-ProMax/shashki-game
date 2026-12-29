@@ -16,8 +16,8 @@
 | Мотор MG124E500, обороты | Mercedes G500, V8: [711875](https://freesound.org/people/robin.kaf/sounds/711875/) (только некоммерческое использование, для магазинов приложений заменить) | robin.kaf | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Мотор TLC200 | Mercedes G500, V8: [711875](https://freesound.org/people/robin.kaf/sounds/711875/) (только некоммерческое использование, для магазинов приложений заменить) | robin.kaf | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Моторы XiU7u и BYU9 | Tesla Model S Plaid, разгон: [761685](https://freesound.org/people/justVova/sounds/761685/) | justVova | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Мотор BM90F | BMW M6, V8: [478597](https://freesound.org/people/Kinoton/sounds/478597/) | Kinoton | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| Мотор BM90F, сброс газа | BMW M5, V8, прогазовки: [755507](https://freesound.org/people/Omidzamani/sounds/755507/) (только некоммерческое использование, для магазинов приложений заменить) | Omidzamani | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
+| Моторы BM90F и BM90F25K | BMW M6, V8: [478597](https://freesound.org/people/Kinoton/sounds/478597/) | Kinoton | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| BM90F и BM90F25K, сброс газа | BMW M5, V8, прогазовки: [755507](https://freesound.org/people/Omidzamani/sounds/755507/) (только некоммерческое использование, для магазинов приложений заменить) | Omidzamani | [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) |
 | Мотор P91 | Porsche 911, оппозитная шестёрка: [772802](https://freesound.org/people/jerry.berumen/sounds/772802/) | jerry.berumen | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Мотор F812S | Ferrari F456, V12: [18771](https://freesound.org/people/djbono/sounds/18771/) (нельзя использовать в рекламе) | djbono | [Sampling+ 1.0](https://creativecommons.org/licenses/sampling+/1.0/) |
 | Мотор BM60EM | Audi R8, V10: [457733](https://freesound.org/people/Jonas_Jocys/sounds/457733/) | Jonas_Jocys | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -41,7 +41,7 @@
 
 Свист турбины, вой компрессора, сброс клапана и свист ветра считаются в браузере.
 
-Машины HNX, MGA45, FGT500, LDP, BMX5M, BM34E525, BM36E325, MG124E500, TLC200, XiU7u, BM90F, P91, F812S, BM60EM, BYU9 и HCEK9, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
+Машины HNX, MGA45, FGT500, LDP, BMX5M, BM34E525, BM36E325, MG124E500, TLC200, XiU7u, BM90F, P91, F812S, BM60EM, BYU9, HCEK9 и BM90F25K, их марки и характеристики вымышлены. Проект не связан с автопроизводителями.
 
 3D-графика: [three.js](https://threejs.org), лицензия MIT.
 

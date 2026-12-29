@@ -29,6 +29,7 @@
     m60: { w: 1.846, l: 4.855, h: 1.469 },
     byu: { w: 2.029, l: 4.966, h: 1.295 },
     ek9: { w: 1.775, l: 4.185, h: 1.36 },
+    m9s: { w: 1.903, l: 4.983, h: 1.469 },
     sedan: { w: 1.82, l: 4.6, h: 1.45 },
     hatch: { w: 1.78, l: 4.0, h: 1.5 },
     suv: { w: 1.94, l: 4.75, h: 1.76 },
@@ -141,6 +142,11 @@
     ek9: {
       name: 'HCEK9', steady: true, base: 2.62, nose: 0.55, box: 'manual', pull: 1500, redline: 11000, idle: 1100, drag: 898, hold: 0.96, bite: 1.42, shift: 0.09, drive: 'all', power: 5000, slide: 0.12,
       tops: [30, 55, 88, 128, 175, 235], curve: [[0, 0.16], [2500, 0.24], [4500, 0.5], [6500, 0.95], [9500, 1], [11000, 0.93]], lag: 0.45, vtec: { rpm: 6500, gain: 0.2 }, stops: 1.15, sharp: 1.1, lean: 0.7
+    },
+    // blast — во сколько раз сильнее толчок до ста километров в час: ради 0,02 с на сотню
+    m9s: {
+      name: 'BM90F25K', steady: true, base: 2.982, nose: 0.55, box: 'auto', pull: 9400, blast: 6, redline: 7000, idle: 700, drag: 9000, hold: 0.95, bite: 140, shift: 0.02, drive: 'all', power: 25000, slide: 0.05,
+      tops: [40, 60, 85, 115, 150, 190, 235, 290], curve: [[0, 1], [5860, 1], [7000, 0.92]], stops: 1.3, sharp: 1.05, lean: 0.6
     }
   };
 
@@ -501,7 +507,7 @@
     // ——— Физика игрока ———
     stepPlayer(p, dt) {
       const W = this.wx, I = p.input;
-      p.px = p.x; p.ps = p.s; p.pyaw = p.yaw;
+      p.px = p.x; p.ps = p.s; p.pyaw = p.yaw; p.was = p.vs;
       const brake = p.wrecked ? 0.55 : I.brake, both = !p.wrecked && I.gas > 0.1 && brake > 0.1;
       // Две педали на месте: сцепление выжато, мотор крутится вхолостую. На ходу тормоз важнее газа.
       p.held = both && p.vs < 2 ? p.held + dt : 0;
@@ -514,7 +520,8 @@
       p.steer += clamp(aim - p.steer, -rate, rate);
       const v = Math.hypot(p.vs, p.vx);
 
-      const engine = this.drivetrain(p, gas, dt), rear = p.car.drive === 'rear';
+      let engine = this.drivetrain(p, gas, dt); const rear = p.car.drive === 'rear';
+      if (p.car.blast && engine > 0) engine = p.free ? Math.min(engine, 12) : engine * (p.vs < 28 ? p.car.blast : 1);   // за заставкой меню едет спокойно
       // Пробуксовка: лишняя тяга раскручивает колёса, а крутящееся колесо держит дорогу хуже.
       // Прогретая резина на старте с двух педалей цепляется лучше.
       const full = 10.5 * W.grip * p.car.bite * (1 + 0.24 * p.launch), traction = full * (1 - p.car.slide * (0.1 + 0.9 * W.grip) * clamp(p.wheel / 3, 0, 1)), extra = engine - traction;
@@ -533,7 +540,7 @@
       const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), hold = this.corner(p, gas, brake, along / full, dt);
       p.spin = p.wheel > 0.8 ? 1 : 0;
       p.acc += (along - p.acc) * (1 - Math.exp(-dt / 0.09));
-      p.vx += (along * sin + hold * cos) * dt;
+      p.vx += (Math.min(along, 20) * sin + hold * cos) * dt;
       p.vs += (along * cos - hold * sin) * dt;
       if (p.vs < 0) p.vs = 0;
       if (p.vs < 0.2 && p.wrecked) { p.vx *= 1 - 4 * dt; p.yawRate *= 1 - 4 * dt; }
@@ -733,7 +740,11 @@
       if (this.empty) {
         p.score = p.topSpeed * KMH;
         if (p.vs < 0.3) { p.clock = 0; p.mark = 0; } else p.clock += dt;
-        if (p.vs * KMH >= (p.mark + 1) * 100) { p.mark++; p.marks[p.mark] = Math.min(p.marks[p.mark] || Infinity, p.clock); this.emit('mark', { player: p.id, v: p.mark * 100, t: p.clock }); }
+        if (p.vs * KMH >= (p.mark + 1) * 100) { 
+          // Точный момент внутри шага: сотня может прийти быстрее, чем за три шага физики
+          p.mark++; const t = p.clock - dt * clamp((p.vs - p.mark * 100 / KMH) / Math.max(p.vs - p.was, 1e-6), 0, 1);
+          p.marks[p.mark] = Math.min(p.marks[p.mark] || Infinity, t); this.emit('mark', { player: p.id, v: p.mark * 100, t });
+        }
       }
       // Стоять посреди трассы можно не дольше десяти секунд
       p.still = p.vs < 1 && !p.free && !(this.empty && p.topSpeed < 1) ? p.still + dt : 0;
@@ -742,11 +753,20 @@
       if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }
     }
 
+    // На тысячах километров в час машина за один шаг пролетает больше чужого корпуса: останавливаем её у первого бампера на пути
+    sweep(p) {
+      for (const c of this.cars) {
+        const reach = (TYPES[p.type].l + TYPES[c.type].l) / 2;
+        if (Math.abs(p.x - c.x) < (TYPES[p.type].w + TYPES[c.type].w) / 2 - 0.1 && c.ps - p.ps >= reach && c.s - p.s < reach - 0.5) p.s = c.s - reach + 0.5;
+      }
+    }
+
     step(dt) {
       this.time += dt;
       for (const p of this.players) this.stepPlayer(p, dt);
       this.moveCars(dt);
       for (const p of this.players) {
+        if (p.vs * dt > 2) this.sweep(p);
         for (const c of this.cars) {
           if (Math.abs(c.s - p.s) < 14) this.collide(p, c);
           this.judge(p, c);

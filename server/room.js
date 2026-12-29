@@ -7,7 +7,7 @@ const MAX = 8, COUNTDOWN = 4000, RACE = 180000, STEP = 1 / 30, BACK = 2500, AWAY
 const RULES = { mode: ['barrier', 'open', 'empty'], weather: Object.keys(WEATHER), time: ['day', 'night'], level: Object.keys(LEVELS) };
 const num = (v, lo, hi) => Number.isFinite(v) ? clamp(v, lo, hi) : lo;
 // Границы чисел из packPlayer: испорченное сообщение не должно ломать поток
-const LIMITS = [[-1e3, 1e6], [-20, 30], [0, 5000], [-40, 40], [-1, 1], [-1, 1], [0, 20], [-80, 80], [-80, 80], [0, 7], [0, 100], [0, 1e8], [0, 10]];
+const LIMITS = [[-1e3, 1e8], [-20, 30], [0, 1e5], [-40, 40], [-1, 1], [-1, 1], [0, 20], [-80, 80], [-80, 80], [0, 7], [0, 100], [0, 1e8], [0, 10]];
 
 class Room {
   constructor(code, set, { race = RACE, countdown = COUNTDOWN } = {}) {
@@ -97,7 +97,7 @@ class Room {
     if (this.phase !== 'race' || !Array.isArray(list)) return;
     for (const h of list.slice(0, 12)) {
       const c = Array.isArray(h) && this.world.cars.find(q => q.id === h[0]); if (!c) continue;
-      c.v = num(h[1], 0, 2000); c.push = num(h[2], -5, 5); c.pushV = num(h[3], -20, 20); c.hurt = num(h[4], 0, 4);
+      c.v = num(h[1], 0, 1e5); c.push = num(h[2], -5, 5); c.pushV = num(h[3], -20, 20); c.hurt = num(h[4], 0, 4);
     }
   }
   bump(p, b) {
@@ -106,7 +106,7 @@ class Room {
     to.send({ m: 'bump', b: [p.pid, num(b[1], -20, 20), num(b[2], -90, 90), num(b[3], 0, 60), num(b[4], -1, 1)] });
   }
   finish(p, d) {
-    if (this.phase === 'race' && p.body) p.fin = { score: num(d.score, 0, 1e8), passes: num(d.passes, 0, 1e5), weaves: num(d.weaves, 0, 1e5), top: num(d.top, 0, 5000), dist: num(d.dist, 0, 1e6) };
+    if (this.phase === 'race' && p.body) p.fin = { score: num(d.score, 0, 1e8), passes: num(d.passes, 0, 1e5), weaves: num(d.weaves, 0, 1e5), top: num(d.top, 0, 1e5), dist: num(d.dist, 0, 1e8) };
   }
 
   tick(now) {

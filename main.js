@@ -20,7 +20,7 @@
   };
 
   // Пустая трасса: в счёт идёт не сумма очков, а лучшая скорость
-  const kmh = v => num(v) + ' км/ч', points = (v, mode = now.mode) => mode === 'empty' ? kmh(v) : num(v), secs = t => t.toFixed(1).replace('.', ',') + ' с';
+  const kmh = v => num(v) + ' км/ч', points = (v, mode = now.mode) => mode === 'empty' ? kmh(v) : num(v), secs = t => t.toFixed(t < 1 ? 2 : 1).replace('.', ',') + ' с';
   const MODE_NOTES = { barrier: '', open: '', empty: 'На трассе никого, в зачёт идёт максимальная скорость. Чтобы закончить, остановитесь.' };
   const ENDS = { spin: 'Машину развернуло', idle: 'Стоял 10 секунд', empty: 'Батарея села' };
   const LEVEL_NOTES = {

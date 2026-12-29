@@ -192,3 +192,4 @@ body:has(#net:not([hidden])) #fsMenu { display: none !important; }
 [data-form=land] #roster li { min-height: 2.8rem; }
 @media (max-width: 700px) { [data-form=desk] #lobby { grid-template-columns: 1fr; } }
 #modeNote { margin-bottom: 1.2rem; font-size: 1.6rem; line-height: 1.25; }
+.cars label:last-child:nth-child(4n+1) { grid-column: 1 / -1; }

@@ -11,7 +11,7 @@
   // ——— Как машины записаны в сообщениях ———
   const packCar = c => [c.id, KINDS.indexOf(c.type), c.dir, c.lane, c.color, round(c.s), round(c.v), round(c.a), round(c.push), round(c.pushV), c.blink, round(c.hurt, 10), round(c.honk, 10),
     ...(c.change ? [c.change.lane, round(c.change.t), round(c.change.from)] : [])];
-  const packPlayer = (p, fresh) => [round(p.s), round(p.x, 1000), round(p.vs), round(p.vx), round(p.yaw, 1000), round(p.turn, 1000), round(p.wheel, 10), round(p.acc, 10), round(p.latG, 10),
+  const packPlayer = (p, fresh) => [round(p.s), round(p.x, 1000), round(p.vs), round(p.vx), round(p.yaw, 1000), round(p.turn, 1000), round(p.wheel, 10), round(Math.min(p.acc, 60), 10), round(p.latG, 10),
     (p.wrecked ? WRECKED : 0) | (p.input.brake > 0.1 ? BRAKE : 0) | (fresh ? FRESH : 0), Math.round(p.health), Math.round(p.score), p.combo];
   const STATE = 13;   // сколько чисел в packPlayer
 

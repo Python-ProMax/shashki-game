@@ -51,20 +51,26 @@
   const INSIDE = 'liner carpet door door2 dash dash2 leather seat seat2 wood'.split(' ');
   const HERO = { ...GROUPS, lens: 'lens', red_glass: 'red', orange: 'orange', mirror: 'mirror', gloss: 'gloss', carbon: 'gloss', silver: 'silver', plate: 'gloss' }; for (const k of INSIDE) HERO[k] = 'cabin';
   const bodies = () => window.ShashkiBodies || (window.ShashkiBodies = {}), waits = {};
+  const TWIN = { m9s: 'm90' }, twin = car => TWIN[car] || car;   // та же модель под другим именем: кузов, салон и колёса общие
+  for (const k in TWIN) CARS[k] = CARS[TWIN[k]];
+  CARS.m9s = { ...CARS.m90, name: { ...CARS.m90.name, x: -0.42 } };   // имя длиннее, сдвигаем от скруглённого края
   // Подробный кузов лежит в отдельном файле и грузится, когда машину выбрали
   function need(car) {
+    if (TWIN[car]) return need(TWIN[car]).then(() => { bodies()[car] = bodies()[TWIN[car]]; });
     return waits[car] || (waits[car] = bodies()[car] ? Promise.resolve() : new Promise((ok, no) => {
       const s = document.createElement('script'); s.src = `body-${car}.js`; s.onload = ok; s.onerror = () => { delete waits[car]; s.remove(); no(new Error(s.src)); }; document.head.append(s);
     }));
   }
   // Кузов игрока: в файле правая половина (parts), вещи без пары (solo), руль (steer) и подъёмные фары (popup)
   function bodyGeo(car, part) {
+    car = twin(car);
     const key = car + '*' + part; if (geoCache[key]) return geoCache[key];
     const D = { ...bodies()[car][part] }; if (D.red) { D.red_glass = D.red; delete D.red; }
     return geoCache[key] = Scenery.split(D, 4000, { ...SKIN, ...TRIM[car] }, m => HERO[m] || 'trim', part === 'parts' || part === 'popup', true);
   }
   // name — ключ модели, part — body, popup, wheelF или wheelR
   function modelGeo(name, part) {
+    name = twin(name);
     const key = name + part, of = m => part.startsWith('wheel') ? 'trim' : GROUPS[m] || 'trim';
     const own = bodies()[name] && bodies()[name][part];   // колёса, собранные кузницей вместе с кузовом
     return geoCache[key] || (geoCache[key] = own ? Scenery.split(own, 4000, SKIN, of, false, true) : name === 'hnx' ? Scenery.split(window.ShashkiHNX[part], 5000, SKIN, of) : Scenery.split(window.ShashkiModels[name][part], 4000, SKIN, of));
