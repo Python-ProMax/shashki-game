@@ -397,7 +397,11 @@
 
     // ——— Коробка передач ———
     // Обороты, которые были бы на передаче g при нынешней скорости.
-    rpmIn(p, g) { return p.vs / p.car.tops[g - 1] * p.car.redline; }
+    // Последняя передача не упирается в отсечку: у красной зоны стрелка почти замирает, а скорость растёт дальше.
+    rpmIn(p, g) {
+      const k = p.vs / p.car.tops[g - 1];
+      return (g === p.car.tops.length && k > 0.9 ? 0.98 - 0.08 * Math.exp((0.9 - k) / 0.08) : k) * p.car.redline;
+    }
 
     // Слишком низкая передача для этой скорости не втыкается, чтобы не перекрутить мотор.
     engage(p, g) {
@@ -509,10 +513,11 @@
       p.burn = spin;
       let along = Math.min(engine, traction);
       const stop = brake * (12.5 * W.grip) * (p.car.stops || 1);
-      // Воздух: на сухой дороге разгон кончается у предельной скорости машины, в дождь и снег раньше.
+      // Воздух: у паспортной скорости разгон слабеет (в дождь и снег раньше), но не кончается: предела скорости нет.
       const wall = p.car.drag / KMH * W.top / WEATHER.clear.top;
       if (v > 0.3) along -= stop + (p.charge ? 0.35 : 3.5) + p.car.pull * 1.12 * v * v / (wall * wall * wall);
       else if (!gas) p.vs *= 1 - 4 * dt;   // почти остановилась: докатывается и встаёт
+      if (engine > 0 && !brake && v > Math.min(wall, p.car.tops[p.car.tops.length - 1]) * 0.7) along = Math.max(along, gas * (0.6 + p.car.power / 550) * W.grip);
       const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), hold = this.corner(p, gas, brake, along / full, dt);
       p.spin = p.wheel > 0.8 ? 1 : 0;
       p.acc += (along - p.acc) * (1 - Math.exp(-dt / 0.09));

@@ -96,7 +96,7 @@
     badge('frame').style.cssText = car.field ? `fill:${car.field};stroke-width:${car.rim}` : '';
     $('carName').textContent = car.name; $('about').textContent = car.about; $('extra').textContent = car.extra;
     $('handling').style.width = car.score * 10 + '%'; $('handlingWord').textContent = car.handling;
-    list($('spec'), [['Мощность', car.power], ['Момент', car.torque], ['Мотор', car.engine], ['Коробка', car.box], ['Привод', car.drive], ['До 100 км/ч', car.sprint], ['Максимум', car.top]]);
+    list($('spec'), [['Мощность', car.power], ['Момент', car.torque], ['Мотор', car.engine], ['Коробка', car.box], ['Привод', car.drive], ['До 100 км/ч', car.sprint], ['По паспорту', car.top]]);
     $('note').textContent = NOTES[pick.weather];
     $('grip').style.width = WEATHER[pick.weather].grip * 100 + '%';
     const b = best[key()];
