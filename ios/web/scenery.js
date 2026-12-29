@@ -8,21 +8,28 @@
   // ——— Модели ———
   const bytes = (s, T) => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < u.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); };
   // Раскладывает деталь из Blender по группам материалов игры; цвет детали уходит в вершины
-  function split(part, scale, skin, groupOf) {
+  // twin — в файле только правая половина, левая получается зеркалом; fine — нормали точнее (Int16)
+  function split(part, scale, skin, groupOf, twin, fine) {
     const lists = {};
     for (const [name, d] of Object.entries(part)) if (d.p) (lists[groupOf(name)] || (lists[groupOf(name)] = [])).push([d, new THREE.Color(skin[name] === undefined ? 0xffffff : skin[name])]);
     const out = {};
     for (const [group, list] of Object.entries(lists)) {
-      const data = list.map(([d, c]) => ({ p: bytes(d.p, Int16Array), n: bytes(d.n, Int8Array), i: bytes(d.i, Uint16Array), c }));
+      const data = list.map(([d, c]) => ({ p: bytes(d.p, Int16Array), n: bytes(d.n, fine ? Int16Array : Int8Array), i: bytes(d.i, d.w ? Uint32Array : Uint16Array), c })), unit = fine ? 32000 : 100, steep = unit * 0.7;
+      if (twin) for (const d of data.slice()) {
+        const p = d.p.slice(), n = d.n.slice(), i = d.i.slice();
+        for (let j = 0; j < p.length; j += 3) { p[j] = -p[j]; n[j] = -n[j]; }
+        for (let j = 0; j < i.length; j += 3) { const t = i[j]; i[j] = i[j + 1]; i[j + 1] = t; }
+        data.push({ p, n, i, c: d.c });
+      }
       const verts = data.reduce((s, d) => s + d.p.length / 3, 0), count = data.reduce((s, d) => s + d.i.length, 0);
       const P = new Float32Array(verts * 3), N = new Float32Array(verts * 3), C = new Float32Array(verts * 3), U = new Float32Array(verts * 2), I = verts > 65535 ? new Uint32Array(count) : new Uint16Array(count);
       let v = 0, k = 0;
       for (const d of data) {
         const n = d.p.length / 3;
         for (let j = 0; j < n; j++) {
-          const a = v + j, x = d.p[j * 3] / scale, y = d.p[j * 3 + 1] / scale, z = d.p[j * 3 + 2] / scale, up = Math.abs(d.n[j * 3 + 1]) > 70, side = Math.abs(d.n[j * 3]) >= Math.abs(d.n[j * 3 + 2]);
+          const a = v + j, x = d.p[j * 3] / scale, y = d.p[j * 3 + 1] / scale, z = d.p[j * 3 + 2] / scale, up = Math.abs(d.n[j * 3 + 1]) > steep, side = Math.abs(d.n[j * 3]) >= Math.abs(d.n[j * 3 + 2]);
           P[a * 3] = x; P[a * 3 + 1] = y; P[a * 3 + 2] = z;
-          for (let q = 0; q < 3; q++) N[a * 3 + q] = d.n[j * 3 + q] / 100;
+          for (let q = 0; q < 3; q++) N[a * 3 + q] = d.n[j * 3 + q] / unit;
           C[a * 3] = d.c.r; C[a * 3 + 1] = d.c.g; C[a * 3 + 2] = d.c.b;
           U[a * 2] = (up || !side ? x : z) / 2.4; U[a * 2 + 1] = (up ? z : y) / 2.4;
         }

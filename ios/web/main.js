@@ -131,7 +131,7 @@
   addEventListener('keyup', e => held.delete(e.code));
   addEventListener('blur', () => { release(); if (state === 'play' && !race) pause(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play' && !race) pause(); });
-  function camera() { view.cam.mode = (view.cam.mode + 1) % 3; }
+  function camera() { view.cam.mode = (view.cam.mode + 1) % 4; }   // рядом, дальше, из салона, с капота
   $('camBtn').onclick = camera;
   if (matchMedia('(pointer: coarse)').matches) root.dataset.touch = '1';
   addEventListener('touchstart', () => { if (!root.dataset.touch) { root.dataset.touch = '1'; size(); } }, { passive: true });

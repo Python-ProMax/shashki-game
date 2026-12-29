@@ -16,25 +16,50 @@
   const PAINTS = [0xf2f3f1, 0xd9dcdd, 0x9ba1a6, 0x3b4046, 0x15171a, 0x7d1a1c, 0x173a6b, 0x2f6d8c, 0x8a7a5c, 0x1f4a37, 0xb9bec2, 0xeeeeea];
 
   // ——— Машины ———
-  // Все кузова и колёса — модели из Blender (hnx.js, models.js). Здесь места колёс и табличек в метрах: x вбок, a вперёд, y вверх
+  // Кузова игроков собраны кузницей tools/cars и лежат в body-*.js, колёса и машины потока — модели из Blender (hnx.js, models.js). Здесь места колёс и табличек в метрах: x вбок, a вперёд, y вверх
   const CARS = {
     hnx: { r: 0.3, wheels: [1.3, -1.23], radii: [0.3, 0.314], track: [0.755, 0.765], front: { y: 0.578, h: 0.085 }, back: { y: 0.86, h: 0.075 }, name: { y: 0.737, h: 0.094 } },
-    mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], front: { y: 0.575, h: 0.215 }, back: { y: 0.835, h: 0.12 }, name: { y: 0.755, h: 0.062, x: -0.43 } },
+    mga: { r: 0.327, wheels: [1.352, -1.377], radii: [0.327, 0.327], track: [0.7835, 0.7735], front: { y: 0.575, h: 0.215 }, back: { y: 0.93, h: 0.1 }, name: { y: 0.74, h: 0.055, x: -0.5 } },
     fgt: { r: 0.347, wheels: [1.448, -1.272], radii: [0.3455, 0.3485], track: [0.809, 0.8165], front: { y: 0.695, h: 0.16 }, back: { y: 0.84, h: 0.17 }, name: { y: 0.665, h: 0.075 } },
     ldp: { r: 0.293, wheels: [1.34, -1.152], radii: [0.293, 0.293], track: [0.705, 0.69], front: { y: 0.645, h: 0.095 }, back: { y: 0.945, h: 0.075 }, name: { y: 0.68, h: 0.055, x: -0.47 } },
-    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], front: { y: 1.05, h: 0.085 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } },
+    bmx: { r: 0.37, wheels: [1.589, -1.383], radii: [0.37, 0.374], track: [0.8495, 0.844], front: { y: 1.062, h: 0.075 }, back: { y: 1.02, h: 0.09 }, name: { y: 0.84, h: 0.058, x: -0.53 } },
     e34: { r: 0.324, wheels: [1.515, -1.246], radii: [0.324, 0.324], track: [0.735, 0.7475], front: { y: 0.79, h: 0.05 }, back: { y: 0.93, h: 0.07 }, name: { y: 0.92, h: 0.045, x: -0.5 } },
     e36: { r: 0.3135, wheels: [1.4565, -1.2435], radii: [0.3135, 0.3135], track: [0.704, 0.7105], front: { y: 0.745, h: 0.05 }, back: { y: 0.94, h: 0.07 }, name: { y: 0.94, h: 0.045, x: -0.45 } },
     mgw: { r: 0.327, wheels: [1.535, -1.265], radii: [0.327, 0.327], track: [0.769, 0.7645], front: { y: 0.68, h: 0.1 }, back: { y: 0.9, h: 0.075 }, name: { y: 0.88, h: 0.045, x: -0.5 } },
-    tlc: { r: 0.401, wheels: [1.565, -1.285], radii: [0.401, 0.401], track: [0.82, 0.8175], front: { y: 0.965, h: 0.1 }, back: { y: 1.24, h: 0.09 }, name: { y: 0.87, h: 0.055, x: -0.52 } },
+    tlc: { r: 0.401, wheels: [1.565, -1.285], radii: [0.401, 0.401], track: [0.82, 0.8175], front: { y: 0.965, h: 0.1 }, back: { y: 1.24, h: 0.09 }, name: { y: 0.82, h: 0.055, x: -0.56 } },
     xiu: { r: 0.3595, wheels: [1.56, -1.44], radii: [0.3595, 0.358], track: [0.836, 0.8245], front: { y: 0.52, h: 0.075 }, back: { y: 0.69, h: 0.01 }, name: { y: 0.8, h: 0.045, x: -0.5 } },
     m90: { r: 0.35, wheels: [1.6035, -1.3785], radii: [0.35, 0.354], track: [0.8125, 0.797], front: { y: 0.835, h: 0.075 }, back: { y: 0.985, h: 0.085 }, name: { y: 0.77, h: 0.045, x: -0.5 } },
     p91: { r: 0.343, wheels: [1.2595, -1.1905], radii: [0.343, 0.364], track: [0.7915, 0.8], front: { y: 0.615, h: 0.075 }, back: { y: 0.8, h: 0.05 }, name: { y: 0.672, h: 0.045 } },
     f8s: { r: 0.35, wheels: [1.345, -1.375], radii: [0.35, 0.364], track: [0.836, 0.8225], front: { y: 0.535, h: 0.07 }, back: { y: 0.87, h: 0.055 }, name: { y: 0.55, h: 0.05 } },
     m60: { r: 0.343, wheels: [1.5955, -1.2935], radii: [0.343, 0.341], track: [0.79, 0.783], front: { y: 0.785, h: 0.07 }, back: { y: 0.96, h: 0.08 }, name: { y: 0.77, h: 0.045, x: -0.47 } }
   };
-  const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f };
+  const SKIN = { black: 0x0b0c0d, trim: 0x17191b, dark: 0x1c1f22, stripe: 0x0e1012, chrome: 0x90979d, amber: 0xd9730f, plate: 0xe9ebea, lens: 0xe6ecef, brake: 0x4a4c4f, red: 0xa8130f,
+    gap: 0x020202, gloss: 0x07080a, carbon: 0x101114, silver: 0x8d9398, lampin: 0x2a2d31, tailoff: 0x6a0b0c, amberin: 0x8a4508, fog: 0xd8dee2, red_: 0xa8130f, tri: 0x2a4a9a, yellow: 0xe0b000, wood: 0x4a2410,
+    liner: 0x8f8b84, carpet: 0x141517, door: 0x1b1c1f, door2: 0x26282b, dash: 0x1a1b1e, dash2: 0x232529, leather: 0x141517, seat: 0x222427, seat2: 0x2c2f33 };
+  // Обивка: seat — кресла, seat2 — вставки в них и в дверях, liner — потолок
+  const TRIM = {
+    hnx: { seat: 0x17181a, seat2: 0x202124, door2: 0x202124, liner: 0x3a3a3c }, mga: { seat: 0x18191b, seat2: 0x7a1512, door2: 0x222326, liner: 0x3a3b3d }, fgt: { seat: 0x18191b, seat2: 0x35383c, door2: 0x35383c, liner: 0x4a4b4d },
+    ldp: { seat: 0x3f444a, seat2: 0x555c64, door2: 0x4a5057, dash: 0x26282c, dash2: 0x34373c, liner: 0xa9a7a0 }, bmx: { seat: 0x8c4a26, seat2: 0x7a3f20, door2: 0x7a3f20 }, e34: { seat: 0x3c3f42, seat2: 0x4b4f53, door2: 0x44484c, liner: 0xa09c92 },
+    e36: { seat: 0x1d1e20, seat2: 0x34373b, door2: 0x2a2c2f, liner: 0x9a968d }, mgw: { seat: 0x77624a, seat2: 0x6a563f, door2: 0x6a563f, dash2: 0x3a3128, liner: 0xaaa394 }, tlc: { seat: 0xa08c70, seat2: 0x937f64, door2: 0x937f64, dash2: 0x5a4c3c, liner: 0xb4ab9a },
+    xiu: { seat: 0x17181a, seat2: 0xc79a10, door2: 0x222326, liner: 0x2c2d2f }, m90: { seat: 0x7d4a2a, seat2: 0x6d3f23, door2: 0x6d3f23, liner: 0x55534f }, p91: { seat: 0x6e1a18, seat2: 0x5d1513, door2: 0x5d1513, liner: 0x3c3c3d },
+    f8s: { seat: 0x9a5a2c, seat2: 0x844a22, door2: 0x844a22, liner: 0x2e2e30 }, m60: { seat: 0x8a7a66, seat2: 0x7b6c59, door2: 0x7b6c59, liner: 0xa39c8f }
+  };
   const GROUPS = { paint: 'paint', glass: 'glass', head: 'head', tail: 'tail', chrome: 'chrome' }, geoCache = {};
+  const INSIDE = 'liner carpet door door2 dash dash2 leather seat seat2 wood'.split(' ');
+  const HERO = { ...GROUPS, lens: 'lens', red_glass: 'red', orange: 'orange', mirror: 'mirror', gloss: 'gloss', carbon: 'gloss', silver: 'silver', plate: 'gloss' }; for (const k of INSIDE) HERO[k] = 'cabin';
+  const bodies = () => window.ShashkiBodies || (window.ShashkiBodies = {}), waits = {};
+  // Подробный кузов лежит в отдельном файле и грузится, когда машину выбрали
+  function need(car) {
+    return waits[car] || (waits[car] = bodies()[car] ? Promise.resolve() : new Promise((ok, no) => {
+      const s = document.createElement('script'); s.src = `body-${car}.js`; s.onload = ok; s.onerror = () => { delete waits[car]; s.remove(); no(new Error(s.src)); }; document.head.append(s);
+    }));
+  }
+  // Кузов игрока: в файле правая половина (parts), вещи без пары (solo), руль (steer) и подъёмные фары (popup)
+  function bodyGeo(car, part) {
+    const key = car + '*' + part; if (geoCache[key]) return geoCache[key];
+    const D = { ...bodies()[car][part] }; if (D.red) { D.red_glass = D.red; delete D.red; }
+    return geoCache[key] = Scenery.split(D, 4000, { ...SKIN, ...TRIM[car] }, m => HERO[m] || 'trim', part === 'parts' || part === 'popup', true);
+  }
   // name — ключ модели, part — body, popup, wheelF или wheelR
   function modelGeo(name, part) {
     const key = name + part, of = m => part.startsWith('wheel') ? 'trim' : GROUPS[m] || 'trim';
@@ -43,7 +68,7 @@
   // Точка кузова на оси машины на высоте y: насколько далеко вперёд (или назад) выступает поверхность
   function edgeAt(name, x, y, back) {
     let best = back ? 9 : -9;
-    for (const g of Object.values(modelGeo(name, 'body'))) {
+    for (const g of [...Object.values(bodyGeo(name, 'parts')), ...Object.values(bodyGeo(name, 'solo'))]) {
       const p = g.attributes.position.array, I = g.index.array;
       for (let i = 0; i < I.length; i += 3) {
         const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3, ax = p[a] - x, ay = p[a + 1] - y, bx = p[b] - x, by = p[b + 1] - y, cx = p[c] - x, cy = p[c + 1] - y;
@@ -60,7 +85,7 @@
   const lampCache = {};
   function lampsOf(name, back) {
     const key = name + back; if (lampCache[key]) return lampCache[key];
-    const g = modelGeo(name, name === 'hnx' && !back ? 'popup' : 'body')[back ? 'tail' : 'head'], p = g.attributes.position.array, I = g.index.array, all = [];
+    const g = (bodies()[name] ? bodyGeo(name, name === 'hnx' && !back ? 'popup' : 'parts') : modelGeo(name, 'body'))[back ? 'tail' : 'head'], p = g.attributes.position.array, I = g.index.array, all = [];
     for (let i = 0; i < I.length; i += 3) {
       const [a, b, c] = [I[i] * 3, I[i + 1] * 3, I[i + 2] * 3], x = (p[a] + p[b] + p[c]) / 3; if (x < 0) continue;
       const s = Math.abs((p[b] - p[a]) * (p[c + 1] - p[a + 1]) - (p[c] - p[a]) * (p[b + 1] - p[a + 1])) / 2;   // площадь, видная прямо сзади или спереди
@@ -137,7 +162,8 @@
       }
       const M = this.mats(), box = new THREE.BoxGeometry(0.01, 0.01, 0.01), extra = new THREE.Group(), shown = [this.air, this.rain, this.snow].map(o => [o, o.visible]);
       const tinted = box.clone(); tinted.setAttribute('color', new THREE.BufferAttribute(new Float32Array(72).fill(1), 3));
-      for (const m of [M.glass, M.chrome, M.headOn, M.headOff, M.tailOn, M.tailOff, M.tailStop, this.paint(PAINTS[0]), M.trim]) for (const s of [false, true]) { const o = new THREE.Mesh(m === M.trim ? tinted : box, m); o.castShadow = o.receiveShadow = s; o.frustumCulled = false; extra.add(o); }
+      for (const m of [M.gloss, M.silver, M.cabin]) { const o = new THREE.Mesh(tinted, m); o.receiveShadow = m === M.cabin; o.frustumCulled = false; extra.add(o); }
+      for (const m of [M.clear, M.lens, M.mirror, M.glass, M.chrome, M.headOn, M.headOff, M.tailOn, M.tailOff, M.tailStop, this.paint(PAINTS[0]), M.trim]) for (const s of [false, true]) { const o = new THREE.Mesh(m === M.trim ? tinted : box, m); o.castShadow = o.receiveShadow = s; o.frustumCulled = false; extra.add(o); }
       extra.position.set(0, 1, -5); this.scene.add(extra); this.air.visible = true;
       const wheels = Object.values(this.rolling || {}); for (const s of wheels) { s.begin(); s.put(0, 0.4, -6, 0, 0, 60, false); s.end(); }
       this.camera.position.set(0, 2, 6); this.camera.lookAt(0, 1, -9); this.camera.updateMatrixWorld();
@@ -308,14 +334,14 @@
         const g = new THREE.BufferGeometry(), p = [], e = [], R = Shashki.rng(5);
         for (let i = 0; i < N; i++) { const a = [R(), R(), R()]; p.push(...a); e.push(0); if (streak) { p.push(...a); e.push(1); } }
         g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('end', new THREE.Float32BufferAttribute(e, 1));
-        const u = { off: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, box: { value: new THREE.Vector3(44, 20, 60) }, scale: this.glowU.scale, gain: { value: 1 } };
+        const u = { off: { value: new THREE.Vector3() }, vel: { value: new THREE.Vector3() }, col: { value: new THREE.Color() }, box: { value: new THREE.Vector3(44, 20, 60) }, scale: this.glowU.scale, gain: { value: 1 }, near: { value: 0 } };
         const m = new THREE.ShaderMaterial({
           uniforms: u, transparent: true, depthWrite: false,
-          vertexShader: `attribute float end;uniform vec3 off,vel,box;uniform float scale;varying float a;
+          vertexShader: `attribute float end;uniform vec3 off,vel,box;uniform float scale,near;varying float a;
             void main(){vec3 p=mod(position*box+off,box)-vec3(box.x*.5,2.,box.z-4.);p+=vel*end*.022;
             ${streak ? '' : 'p.x+=sin(position.y*40.+off.y*.6)*.4;'}
             vec4 m=viewMatrix*vec4(p+vec3(cameraPosition.x,0.,cameraPosition.z),1.);
-            a=${streak ? '(1.-end)*.5+.12' : '.95'}*smoothstep(0.,3.,-m.z)*smoothstep(58.,30.,-m.z);
+            a=${streak ? '(1.-end)*.5+.12' : '.95'}*smoothstep(near,near+3.,-m.z)*smoothstep(58.,30.,-m.z);
             gl_Position=projectionMatrix*m;gl_PointSize=clamp(.11*scale/-m.z,1.,14.);}`,
           fragmentShader: `uniform vec3 col;uniform float gain;varying float a;void main(){float k=a*gain;${streak ? 'k*=.55;' : 'k*=smoothstep(.5,.15,length(gl_PointCoord-.5));'}gl_FragColor=vec4(col,k);}`
         });
@@ -335,7 +361,16 @@
         chrome: new THREE.MeshStandardMaterial({ color: 0xc4cacf, metalness: 1, roughness: 0.2 }),
         headOn: new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.9, 2.6) }), headOff: new THREE.MeshStandardMaterial({ color: 0xdfe6ea, roughness: 0.1, metalness: 0.5 }),
         tailOn: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.75, 0.012, 0.01) }), tailOff: new THREE.MeshStandardMaterial({ color: 0x8c0d0f, roughness: 0.25 }),
-        tailStop: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.05, 0.03) })
+        tailStop: new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.05, 0.03) }),
+        // Дальше — только для машин игроков. Стекло прозрачное: сквозь него виден салон, а сквозь колпак фары — линзы
+        clear: new THREE.MeshPhysicalMaterial({ color: 0x0c1412, roughness: 0.03, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false, specularIntensity: 1, envMapIntensity: 1.6 }),
+        lens: new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false, envMapIntensity: 2.5 }),
+        red: new THREE.MeshPhysicalMaterial({ color: 0x8a0508, roughness: 0.05, transparent: true, opacity: 0.5, depthWrite: false, envMapIntensity: 1.5 }),
+        orange: new THREE.MeshPhysicalMaterial({ color: 0xd06a10, roughness: 0.05, transparent: true, opacity: 0.6, depthWrite: false, envMapIntensity: 1.5 }),
+        gloss: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.16, metalness: 0.1 }),
+        silver: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.34, metalness: 0.85 }),
+        mirror: new THREE.MeshStandardMaterial({ color: 0xb8c6d0, roughness: 0.04, metalness: 1 }),
+        cabin: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0, envMapIntensity: 1.5, emissive: 0x15171a })
       });
     }
     // Кузов из модели; у машин потока есть вторая, упрощённая, для дали
@@ -351,16 +386,83 @@
       return g;
     }
 
-    makePlayer() { this.hero = new THREE.Group(); this.scene.add(this.hero); this.heroes = {}; this.setHero('hnx'); }
+    // Машина игрока: кузов с нишами и зазорами, прозрачные стёкла, салон, руль и живые приборы
+    buildBody(car, color) {
+      const M = this.mats(), g = new THREE.Group(), set = { body: [], head: [], tail: [] }, at = bodies()[car].at;
+      const mat = { paint: this.paint(color), glass: M.clear.clone(), chrome: M.chrome, head: M.headOff, tail: M.tailOff, trim: M.trim, lens: M.lens, red: M.red, orange: M.orange, gloss: M.gloss, silver: M.silver, mirror: M.mirror, cabin: M.cabin };
+      const lay = (part, to) => {
+        for (const [k, geo] of Object.entries(bodyGeo(car, part))) {
+          const m = new THREE.Mesh(geo, mat[k]), thin = 'glass lens red orange'.includes(k); m.castShadow = !thin && k !== 'head' && k !== 'tail' && k !== 'cabin'; m.receiveShadow = k === 'trim' || k === 'cabin'; if (thin) m.renderOrder = k === 'glass' ? 3 : 2; to.add(m);
+          if (k === 'paint') set.body.push(m); else if (k === 'head' || k === 'tail') set[k].push(m);
+        }
+      };
+      lay('parts', g); lay('solo', g); set.glass = mat.glass;
+      const column = new THREE.Group(); set.steer = new THREE.Group(); lay('steer', set.steer); column.position.set(at.wheel[0], at.wheel[1], -at.wheel[2]); column.rotation.x = -at.tilt * Math.PI / 180; column.add(set.steer); g.add(column);
+      const panel = (x, y, a, w, h, tilt, px, py) => { const c = document.createElement('canvas'); c.width = px; c.height = py; const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map })); m.position.set(x, y, -a); m.rotation.x = -tilt; g.add(m); return { c: c.getContext('2d'), map, w: px, h: py }; };
+      set.dial = panel(at.dial[0], at.dial[1], at.dial[2] - 0.004, at.dialw, at.dialh, at.digital ? 0.1745 : 0, 640, Math.round(640 * at.dialh / at.dialw));
+      if (at.screen) this.drawScreen(panel(at.screen[0], at.screen[1], at.screen[2] - 0.004, at.screen[3], at.screen[4], 0.14, 384, Math.round(384 * at.screen[4] / at.screen[3])));
+      set.eye = at.eye; set.digital = at.digital; g.userData = set; return g;
+    }
+    // Приборы перед водителем: тахометр, спидометр, передача. У старых машин стрелки и белые цифры, у новых экран
+    drawDial(set, p) {
+      const { c, map, w, h } = set.dial, E = !!p.car.range, red = p.car.redline || 1, top = Math.ceil((p.car.tops ? p.car.tops[p.car.tops.length - 1] : 80) * 3.6 / 40) * 40 + 20, kmh = Math.abs(p.vs) * 3.6, hot = set.digital ? '#ff5a3c' : '#ff7a1a';
+      const wrap = Math.PI * 2, from = 0.75 * Math.PI, sweep = 1.5 * Math.PI, r = h * 0.45;
+      c.fillStyle = set.digital ? '#05070a' : '#0b0c0d'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle';
+      const gauge = (x, y, r, val, marks, label, redAt) => {
+        c.lineWidth = r * 0.05; c.strokeStyle = set.digital ? '#26313c' : '#33373b'; c.beginPath(); c.arc(x, y, r, from, from + sweep); c.stroke();
+        if (redAt < 1) { c.strokeStyle = '#d3201a'; c.beginPath(); c.arc(x, y, r, from + sweep * redAt, from + sweep); c.stroke(); }
+        if (set.digital) { c.strokeStyle = hot; c.lineWidth = r * 0.1; c.beginPath(); c.arc(x, y, r * 0.93, from, from + sweep * Math.min(1, val)); c.stroke(); }
+        c.fillStyle = c.strokeStyle = '#eef1f3'; c.lineWidth = r * 0.03; c.font = `600 ${r * 0.2}px "Arial Narrow", Arial, sans-serif`;
+        marks.forEach((t, i) => { const a = from + sweep * i / (marks.length - 1), q = Math.cos(a), s = Math.sin(a); c.beginPath(); c.moveTo(x + q * r, y + s * r); c.lineTo(x + q * r * 0.88, y + s * r * 0.88); c.stroke(); c.fillText(t, x + q * r * 0.7, y + s * r * 0.7); });
+        c.font = `500 ${r * 0.13}px Arial, sans-serif`; c.fillStyle = '#9aa3aa'; c.fillText(label, x, y - r * 0.3);
+        const a = from + sweep * Math.max(0, Math.min(1.03, val)); c.strokeStyle = hot; c.lineWidth = r * 0.055; c.lineCap = 'round'; c.beginPath(); c.moveTo(x - Math.cos(a) * r * 0.12, y - Math.sin(a) * r * 0.12); c.lineTo(x + Math.cos(a) * r * 0.86, y + Math.sin(a) * r * 0.86); c.stroke(); c.lineCap = 'butt';
+        c.fillStyle = '#1b1d20'; c.beginPath(); c.arc(x, y, r * 0.13, 0, wrap); c.fill();
+      };
+      const n = Math.ceil(red / 1000), gear = E ? 'D' : p.gear ? String(p.gear) : 'N', y = h * 0.54;
+      if (w / h > 3.2) {   // узкий экран: только цифры и полоска
+        c.fillStyle = '#eef1f3'; c.font = `700 ${h * 0.62}px Arial, sans-serif`; c.fillText(Math.round(kmh), w * 0.5, h * 0.44); c.font = `600 ${h * 0.3}px Arial, sans-serif`; c.fillText(gear, w * 0.14, h * 0.44); c.fillStyle = '#26313c'; c.fillRect(w * 0.08, h * 0.84, w * 0.84, h * 0.06); c.fillStyle = hot; c.fillRect(w * 0.08, h * 0.84, w * 0.84 * Math.min(1, kmh / top), h * 0.06);
+      } else {
+        const step = top > 260 ? 40 : 20, speed = []; for (let v = 0; v <= top; v += step) speed.push(String(v)); const max = (speed.length - 1) * step;
+        gauge(w * 0.24, y, r, kmh / max, speed, 'км/ч', 1);
+        if (E) gauge(w * 0.76, y, r, Math.max(0, Math.min(1, p.input.gas ? 0.25 + 0.7 * kmh / top : 0.12)), ['0', '25', '50', '75', '100'], 'кВт %', 1); else gauge(w * 0.76, y, r, p.rpm / (n * 1000), Array.from({ length: n + 1 }, (_, i) => String(i)), 'об/мин ×1000', red / (n * 1000) * 0.94);
+        c.fillStyle = hot; c.font = `700 ${h * 0.26}px Arial, sans-serif`; c.fillText(gear, w * 0.5, h * 0.4); c.fillStyle = '#eef1f3'; c.font = `600 ${h * 0.15}px Arial, sans-serif`; c.fillText(Math.round(kmh), w * 0.5, h * 0.66);
+      }
+      map.needsUpdate = true;
+    }
+    // Средний экран: карта с маршрутом
+    drawScreen({ c, map, w, h }) {
+      c.fillStyle = '#0d141b'; c.fillRect(0, 0, w, h); c.strokeStyle = '#243442'; c.lineWidth = 3;
+      for (let i = -4; i < 14; i++) { c.beginPath(); c.moveTo(i * w / 8, 0); c.lineTo(i * w / 8 + w * 0.2, h); c.stroke(); c.beginPath(); c.moveTo(0, i * h / 5); c.lineTo(w, i * h / 5 - h * 0.12); c.stroke(); }
+      c.strokeStyle = '#3f9cff'; c.lineWidth = 8; c.lineJoin = 'round'; c.beginPath(); c.moveTo(w * 0.52, h); c.lineTo(w * 0.52, h * 0.55); c.lineTo(w * 0.66, h * 0.32); c.lineTo(w * 0.62, 0); c.stroke();
+      c.fillStyle = '#fff'; c.beginPath(); c.moveTo(w * 0.52, h * 0.52); c.lineTo(w * 0.555, h * 0.68); c.lineTo(w * 0.52, h * 0.64); c.lineTo(w * 0.485, h * 0.68); c.fill();
+      c.fillStyle = 'rgba(8,12,16,.85)'; c.fillRect(0, 0, w * 0.26, h); c.fillStyle = '#e8edf1'; c.textAlign = 'center'; c.font = `600 ${Math.min(h * 0.16, w * 0.07)}px Arial, sans-serif`; c.fillText('М-11', w * 0.13, h * 0.24); c.fillStyle = '#8fa0ae'; c.font = `500 ${Math.min(h * 0.11, w * 0.05)}px Arial, sans-serif`; c.fillText('прямо', w * 0.13, h * 0.42); c.fillText('12 км', w * 0.13, h * 0.58);
+      map.needsUpdate = true;
+    }
+
+    makePlayer() { this.hero = new THREE.Group(); this.scene.add(this.hero); this.heroes = {}; this.heroBody = new THREE.Group(); this.heroBody.userData = { head: [], tail: [] }; this.heroWheels = []; }
 
     setHero(car, color) {
+      this.want = [car, color]; this.heroT = TYPES[car]; this.heroR = CARS[car].r; this.heroS = CARS[car];
+      if (!bodies()[car]) {   // файл ещё в пути: машина появится, как только придёт
+        this.hero.clear(); this.heroBody = new THREE.Group(); this.heroBody.userData = { head: [], tail: [] }; this.hero.add(this.heroBody); this.heroWheels = []; this.heroLamps = null;
+        const again = () => { if (this.want[0] === car) need(car).then(() => { if (this.want[0] === car) this.setHero(...this.want); }, () => setTimeout(again, 1500)); };
+        return again();
+      }
+      this.fetchRest();
       const key = car + (color || ''), now = this.heroes[key] || (this.heroes[key] = this.buildHero(car, color));
       this.hero.clear(); this.hero.add(now.group);
       this.heroBody = now.body; this.heroWheels = now.wheels; this.heroT = TYPES[car]; this.heroR = CARS[car].r; this.heroLamps = now.lamps; this.heroS = CARS[car];
     }
 
+    // Остальные кузова тихо догружаются, чтобы в меню машины менялись сразу. При экономии трафика — только по выбору
+    fetchRest() {
+      if (this.resting || navigator.connection && navigator.connection.saveData) return; this.resting = true;
+      const list = Object.keys(CARS), next = () => { const car = list.find(k => !bodies()[k]); if (car) { list.splice(list.indexOf(car), 1); need(car).catch(() => {}).then(() => setTimeout(next, 250)); } };
+      setTimeout(next, 2500);
+    }
+
     buildHero(car, color) {
-      const group = new THREE.Group(), info = color === undefined ? ShashkiCars[car] : { ...ShashkiCars[car], color }, body = this.buildCar(car, info.color), S = CARS[car];
+      const group = new THREE.Group(), info = color === undefined ? ShashkiCars[car] : { ...ShashkiCars[car], color }, body = this.buildBody(car, info.color), S = CARS[car];
       const skin = info.matte
         ? new THREE.MeshStandardMaterial({ color: info.color, metalness: 0.35, roughness: 0.62 })
         : new THREE.MeshPhysicalMaterial({ color: info.color, metalness: 0.25, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06 });
@@ -379,8 +481,8 @@
       const M = this.mats(), wheels = []; let lamps;
       if (car === 'hnx') {
         // Подъёмные фары: днём спрятаны в капоте, ночью и в дождь подняты
-        const G = modelGeo(car, 'popup'); lamps = new THREE.Group();
-        for (const [g, m] of [[G.paint, skin], [G.trim, M.trim], [G.head, M.headOn]]) if (g) lamps.add(new THREE.Mesh(g, m));
+        const G = bodyGeo(car, 'popup'); lamps = new THREE.Group();
+        for (const [g, m] of [[G.paint, skin], [G.trim, M.trim], [G.chrome, M.chrome], [G.head, M.headOn]]) if (g) lamps.add(new THREE.Mesh(g, m));
         body.add(lamps);
       }
       S.wheels.forEach((z, k) => { const set = new window.ShashkiWheels(this.renderer, modelGeo(car, k ? 'wheelR' : 'wheelF').trim, M.trim, 2); group.add(set.group); wheels.push(set); });
@@ -452,7 +554,9 @@
 
     // Огни машины игрока или соперника: ореолы ламп и свет на дороге. B — положение кузова в мире
     shine(type, B, yaw, stop, lights, wetK, dayK) {
-      const night = this.night, V = this.V, cs = Math.cos(yaw), sn = Math.sin(yaw), red = stop ? 1 : lights ? 0.42 : 0, tail = lampsOf(type, true), head = lampsOf(type, false);
+      const night = this.night, V = this.V, cs = Math.cos(yaw), sn = Math.sin(yaw), red = stop ? 1 : lights ? 0.42 : 0;
+      if (!bodies()[type]) return { one: { x: 0.6, y: 0.65, z: -2 } };
+      const tail = lampsOf(type, true), head = lampsOf(type, false);
       for (const k of [-1, 1]) {
         if (red) {
           for (const e of tail.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2.2) * red; this.lampGlow(V.x, V.y, V.z, -sn, cs, 0.95 * q, 0.045 * q, 0.03 * q, stop ? 1.1 : 0.75); }
@@ -475,6 +579,7 @@
       if (world.others) for (const [pid, o] of world.others) {
         let r = here.get(pid);
         if (!r) {
+          if (!bodies()[o.type]) { need(o.type).catch(() => {}); o.shown = false; o.at = [0, 0]; continue; }
           const i = this.spare.findIndex(q => q.type === o.type && q.paint === o.paint);
           r = i < 0 ? Object.assign(this.buildHero(o.type, o.paint), { type: o.type, paint: o.paint, spin: [0, 0], roll: 0, pitch: 0 }) : this.spare.splice(i, 1)[0];
           if (i < 0) this.scene.add(r.group);
@@ -522,7 +627,7 @@
       const H = this.hero;
       this.pitch = mix(this.pitch || 0, clamp(this.cam.aim * 0.036, -0.05, 0.05) * Math.max(1, (p.car.lean || 1) * 0.6), Math.min(1, dt * 4));
       this.roll = mix(this.roll || 0, clamp(p.latG * 0.0042, -0.055, 0.055) * (p.car.lean || 1), Math.min(1, dt * 6));
-      if (opt.menu || this.cam.mode !== 2) this.addUnder(px, 0, -yaw, this.heroT);
+      const inside = this.cam.mode === 2 && !opt.menu; if (opt.menu || this.cam.mode !== 3) this.addUnder(px, 0, -yaw, this.heroT);
       H.position.set(px, 0, 0); H.rotation.y = -yaw;
       if (snow) {
         // Колёса переваливаются через гребни накатанного снега
@@ -539,6 +644,11 @@
         for (const x of [-1, 1]) set.put(x * S.track[k], S.radii[k], -S.wheels[k], k ? 0 : -p.turn, this.spin[k], w, x < 0);
         set.end();
       });
+      const kit = this.heroBody.userData;
+      if (kit.dial) {
+        kit.steer.rotation.z = -clamp(p.turn * 9, -2.2, 2.2); kit.glass.opacity = inside ? 0.07 : 0.3; kit.glass.envMapIntensity = inside ? 0.5 : 1.6;
+        if (inside ? t - (this.dialT || 0) > 0.045 || t < this.dialT : this.dialOf !== kit) { this.dialT = t; this.dialOf = kit; this.drawDial(kit, p); }
+      }
       const stop = p.input.brake > 0.1 || p.wrecked;
       if (this.heroLamps) this.heroLamps.visible = lights;
       dress(this.heroBody.userData.head, lights ? M.headOn : M.headOff);
@@ -638,7 +748,7 @@
       }
       // Штрихи воздуха: видны только при сильном разгоне
       const push = this.calm || opt.menu ? 0 : clamp(this.cam.g, 0, 1.3) * clamp((v - 14) / 40, 0, 1);
-      this.air.visible = push > 0.03;
+      this.air.visible = push > 0.03 && !inside; for (const o of [this.rain, this.snow]) o.material.uniforms.near.value = inside ? 1.9 : 0;
       if (this.air.visible) {
         const u = this.air.material.uniforms, o = u.off.value;
         u.vel.value.set(0, 0, v * 2.6); u.gain.value = push * (night ? 0.3 : 0.6); u.col.value.set(night ? 0x9fb2cc : 0xffffff);
@@ -705,7 +815,12 @@
         // Сдвиг, чтобы машина не пряталась за панелью меню
         if (tall) cam.lookAt(px, -3.6, 0); else cam.lookAt(px, this.h < 560 ? 0.2 : 0.72, 0);
         fov = tall ? 72 : 50;
-      } else if (C.mode === 2) {
+      } else if (C.mode === 2 && this.heroBody.userData.eye) {
+        // За рулём: голова едет вместе с кузовом, при перегрузке её тянет назад и вбок, взгляд чуть уходит в поворот
+        const e = this.heroBody.userData.eye, lat = clamp(p.latG * 0.0035, -0.045, 0.045), eye = this.V.set(e[0] - lat + jx * 0.4, e[1] + jy * 0.4, -e[2] + clamp(g, -1, 1) * 0.035);
+        this.heroBody.updateWorldMatrix(true, false); eye.applyMatrix4(this.heroBody.matrixWorld); cam.position.copy(eye);
+        const a = yaw + p.turn * 0.5; cam.lookAt(eye.x + Math.sin(a) * 30, eye.y - (tall ? 5.5 : 3.6) + g * 0.4, eye.z - Math.cos(a) * 30); cam.rotateZ(-this.roll * 0.6); fov = 58 + k * 6 + (tall ? 18 : 0) + pull * 4;
+      } else if (C.mode >= 2) {
         this.hero.visible = false;
         cam.position.set(px + jx, 1.12 + jy + pull * 0.03, -0.9 + g * 0.12); cam.lookAt(px + Math.sin(yaw) * 30, 1.0 + g * 1.1, -31); fov += 4;
       } else {
@@ -714,7 +829,7 @@
       }
       C.roll = mix(C.roll, this.calm || opt.menu ? 0 : -p.vx * 0.0028, Math.min(1, dt * 5));
       cam.rotateZ(C.roll + tx * 0.0016); cam.rotateX(ty * 0.0017); cam.rotateY(tx * 0.0012);
-      cam.fov = fov; cam.updateProjectionMatrix();
+      cam.near = C.mode === 2 && !opt.menu ? 0.06 : 0.2; cam.fov = fov; cam.updateProjectionMatrix();
       this.glowU.scale.value = this.h * this.ratio / (2 * Math.tan(fov * Math.PI / 360));
     }
 
