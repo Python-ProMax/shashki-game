@@ -1,5 +1,5 @@
 // Симуляция: дорога, физика, трафик, столкновения, очки.
-// Здесь нет ни графики, ни звука, поэтому этот же файл сможет работать на сервере мультиплеера.
+// Здесь нет ни графики, ни звука, поэтому этот же файл ведёт поток машин на сервере мультиплеера.
 // Координаты: s — метры вдоль дороги, x — метры поперёк (0 — левый край наших полос, вправо плюс).
 (function (root) {
   const LANE = 3.6, OWN = 4, ONCOMING = 2, KMH = 3.6;
@@ -200,7 +200,7 @@
       this.events = [];
     }
 
-    addPlayer(lane = 1, car = 'hnx') {
+    newPlayer(lane = 1, car = 'hnx') {
       const p = {
         id: this.nextId++, type: car, car: GARAGE[car], stick: stickFor(car, this.levelName), x: this.road.own[lane], s: 0, vs: 8, vx: 0, yaw: 0, yawRate: 0, steer: 0, turn: 0, latG: 0,
         input: { steer: 0, gas: 0, brake: 0 }, health: 100, wrecked: false, wreckT: 0, side: 0, scrape: 0, slip: 0, hitCool: 0,
@@ -208,6 +208,11 @@
         score: 0, combo: 0, comboT: 0, lastSide: 0, passes: 0, tight: 0, weaves: 0, topCombo: 0, topSpeed: 0, oncomingM: 0
       };
       p.px = p.x; p.ps = p.s; p.pyaw = 0;
+      return p;
+    }
+
+    addPlayer(lane, car) {
+      const p = this.newPlayer(lane, car);
       this.players.push(p);
       if (this.players.length === 1) this.fill(p);
       return p;
@@ -253,14 +258,23 @@
         for (let s = p.s + 40; s < p.s + this.wx.sight + 60; s += Math.max(26, this.gap(lane, -1, 0))) this.spawn(lane, -1, s);
     }
 
+    // Игроки, которые едут рядом, делят один участок потока; кто уехал далеко, получает свой.
     feed() {
-      const lead = this.players.reduce((a, b) => b.s > a.s ? b : a);
-      const tail = this.players.reduce((a, b) => b.s < a.s ? b : a);
+      const far = this.wx.sight, packs = [];
+      for (const p of this.players.length > 1 ? this.players.slice().sort((a, b) => a.s - b.s) : this.players) {
+        const last = packs[packs.length - 1];
+        if (last && p.s - 230 < last.lead.s + far + 160) last.lead = p; else packs.push({ tail: p, lead: p });
+      }
+      const inside = (c, k) => c.s > k.tail.s - 130 && c.s < k.lead.s + far + 160;
+      this.cars = this.cars.filter(c => packs.some(k => inside(c, k)));
+      for (const k of packs) this.feedPack(k.lead, k.tail, packs.length > 1 ? this.cars.filter(c => inside(c, k)) : this.cars);
+    }
+
+    feedPack(lead, tail, cars) {
       const far = this.wx.sight;
-      this.cars = this.cars.filter(c => c.s > tail.s - 130 && c.s < lead.s + far + 160);
       for (let lane = 0; lane < OWN; lane++) {
         let front = -1e9, back = 1e9;
-        for (const c of this.cars) if (c.dir > 0 && c.lane === lane) { front = Math.max(front, c.s); back = Math.min(back, c.s); }
+        for (const c of cars) if (c.dir > 0 && c.lane === lane) { front = Math.max(front, c.s); back = Math.min(back, c.s); }
         const at = Math.max(lead.s + far, front + 28);
         if (front < lead.s + far - 28 && at < lead.s + far + 60) {
           const s = Math.max(lead.s + far, front + this.gap(lane, 1, lead.s));
@@ -271,7 +285,7 @@
       }
       for (let lane = 0; lane < ONCOMING; lane++) {
         let front = -1e9;
-        for (const c of this.cars) if (c.dir < 0 && c.lane === lane) front = Math.max(front, c.s);
+        for (const c of cars) if (c.dir < 0 && c.lane === lane) front = Math.max(front, c.s);
         const need = lead.s + far + 60;
         if (front < need - 28) {
           const s = Math.max(need, front + this.gap(lane, -1, lead.s));
@@ -367,11 +381,15 @@
           const d = c.s - p.s;
           if (p.x < -this.road.median && d > 0 && d < 150 && Math.abs(p.x - c.x) < 2 && !c.honk) {
             c.honk = 2.5; c.hurt = 1.5;
-            this.emit('honk', { id: c.id, d });
+            this.emit('honk', { player: p.id, id: c.id, d });
           }
         }
       }
-      // Смещение после удара возвращается к полосе.
+      this.sway(c, dt);
+    }
+
+    // Смещение после удара возвращается к полосе.
+    sway(c, dt) {
       c.pushV += (-c.push * 2.2 - c.pushV * 2.4) * dt;
       c.push += c.pushV * dt;
       c.x = (c.base === undefined ? c.x : c.base) + c.push;
@@ -684,26 +702,33 @@
       this.emit('pass', { player: p.id, kind, points, combo: p.combo, side, close: room < 0.6 });
     }
 
+    moveCars(dt) { for (const c of this.cars) this.stepCar(c, dt); }
+
+    // Очки за скорость, встречка, простой и таймер серии
+    tally(p, dt) {
+      if (p.wrecked) return;
+      const wrongWay = p.x < -this.road.median * 0.5 && !this.road.barrier;
+      p.score += p.vs * dt * (p.vs > 28 ? 0.5 : 0.1) * (wrongWay ? 3 : 1) * this.level.pay;
+      if (wrongWay) p.oncomingM += p.vs * dt;
+      p.wrongWay = wrongWay;
+      p.topSpeed = Math.max(p.topSpeed, p.vs);
+      // Стоять посреди трассы можно не дольше десяти секунд
+      p.still = p.vs < 1 && !p.free ? p.still + dt : 0;
+      if (!p.charge && p.still >= 1) this.fail(p, 'empty');
+      else if (p.still >= IDLE) this.fail(p, 'idle');
+      if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }
+    }
+
     step(dt) {
       this.time += dt;
       for (const p of this.players) this.stepPlayer(p, dt);
-      for (const c of this.cars) this.stepCar(c, dt);
+      this.moveCars(dt);
       for (const p of this.players) {
         for (const c of this.cars) {
           if (Math.abs(c.s - p.s) < 14) this.collide(p, c);
           this.judge(p, c);
         }
-        if (p.wrecked) continue;
-        const wrongWay = p.x < -this.road.median * 0.5 && !this.road.barrier;
-        p.score += p.vs * dt * (p.vs > 28 ? 0.5 : 0.1) * (wrongWay ? 3 : 1) * this.level.pay;
-        if (wrongWay) p.oncomingM += p.vs * dt;
-        p.wrongWay = wrongWay;
-        p.topSpeed = Math.max(p.topSpeed, p.vs);
-        // Стоять посреди трассы можно не дольше десяти секунд
-        p.still = p.vs < 1 && !p.free ? p.still + dt : 0;
-        if (!p.charge && p.still >= 1) this.fail(p, 'empty');
-        else if (p.still >= IDLE) this.fail(p, 'idle');
-        if (p.comboT > 0 && (p.comboT -= dt) <= 0) { p.combo = 0; p.lastSide = 0; }
+        this.tally(p, dt);
       }
       this.feed();
     }

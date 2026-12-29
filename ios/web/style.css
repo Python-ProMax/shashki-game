@@ -116,7 +116,7 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 [data-form=land] .sign{width:min(43%,43rem);max-height:calc(100% - 1.2rem);padding:1.8rem 2.2rem 1.6rem}
 [data-form=land] #terms{left:var(--pl)}[data-form=land] #garage{right:var(--pr)}[data-form=land][data-state=menu] #fsMenu{right:auto;left:50%;transform:translateX(-50%);width:max-content}[data-form=land][data-state=menu] #fsMenu span{display:none}
 
-[data-form=land] #about{display:none}[data-form=land] #go{position:sticky;bottom:-.2rem;z-index:1}
+[data-form=land] #about{display:none}[data-form=land] .start{position:sticky;bottom:-.2rem;z-index:1}
 
 /* Стоя игры нет: просьба повернуть телефон закрывает всё */
 [data-form=port] #turn{display:grid;place-content:center;justify-items:center;gap:1rem;position:fixed;inset:0;z-index:9;background:var(--sign);text-align:center}#turn svg{width:14rem;fill:none;stroke:var(--go);stroke-width:1.2;stroke-linecap:round;animation:turn 2.4s ease-in-out infinite}#turn h2{font-size:4rem}#turn p{font-size:2rem}
@@ -143,3 +143,51 @@ dl{display:grid;grid-template-columns:1fr auto;gap:.5rem 1.4rem;margin:1.4rem 0 
 #still b { font-size: 8.4rem; line-height: 1; font-variant-numeric: tabular-nums; }
 #still span { font-size: 2.2rem; font-weight: 700; }
 #still[data-hot="1"] b { color: #ff4a3a; }
+
+/* Игра с друзьями */
+.start { display: flex; gap: .8rem; }
+.start .main { flex: 1.25; width: auto; }
+.second { flex: 1; border: .2rem solid var(--white); border-radius: 1rem; background: var(--sign); font-size: 2rem; font-weight: 700; }
+.second:hover { background: var(--deep); }
+.field { display: block; font-size: 1.6rem; cursor: default; }
+.sheet .field input, .field select { position: static; opacity: 1; display: block; width: 100%; height: auto; min-height: 4.8rem; margin-top: .4rem; padding: .4rem 1.2rem; border: 0; border-radius: .9rem; background: var(--white); color: #0a2a55; font: 700 max(16px, 1.9rem)/1.2 "Sofia Sans Condensed", "Arial Narrow", Arial, sans-serif; cursor: auto; -webkit-user-select: text; user-select: text; }
+.field select:disabled { background: var(--deep); color: var(--white); opacity: 1; appearance: none; }
+.field input::placeholder { color: #6d85a6; font-weight: 500; }
+#net .main { margin-top: 1.2rem; }
+body:has(#net:not([hidden])) #fsMenu { display: none !important; }
+.or { margin: 1.4rem 0 .4rem; }
+.enter { display: grid; grid-template-columns: 1fr auto; gap: .8rem; align-items: end; }
+#netCode { letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+#net .enter .go { width: auto; min-height: 4.8rem; margin: 0; padding: 0 2rem; background: var(--go); color: #1a1600; }
+#netNote { min-height: 2.7em; margin-top: .8rem; font-size: 1.6rem; }
+#lobby, [data-form=land] #lobby { width: min(78rem, calc(100% - 3.2rem)); display: grid; grid-template-columns: 1fr 1fr; gap: 0 3rem; }
+.code { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; font-size: 1.7rem; }
+.code b { font-size: 5.4rem; line-height: 1; font-weight: 800; letter-spacing: .06em; font-variant-numeric: tabular-nums; -webkit-user-select: text; user-select: text; }
+#rosterTitle { margin: 1.4rem 0 .4rem; font-size: 2.2rem; }
+#roster, #ranks { margin: 0; padding: 0; list-style: none; }
+#roster li { display: grid; grid-template-columns: 1.4rem 1fr auto; gap: 1rem; align-items: center; min-height: 3.4rem; border-top: .1rem solid rgb(255 255 255 / .25); font-size: 1.7rem; }
+#roster li[data-away] { opacity: .55; }
+#roster b, #ranks span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#roster i, #ranks i { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: var(--c); }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem 1rem; margin-top: .8rem; }
+#roomNote { min-height: 2.7em; margin: 1rem 0; font-size: 1.6rem; }
+#roomGo:disabled { background: var(--deep); color: var(--white); cursor: default; }
+#quit p { margin-bottom: 1.4rem; }
+#board { width: 25rem; margin-top: 1rem; padding: .8rem 1.2rem; border-radius: 1rem; background: rgb(9 20 34 / .62); text-align: left; text-shadow: none; }
+#clock { display: block; font-size: 3rem; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+#clock[data-hot="1"] { color: var(--go); }
+#ranks li { display: grid; grid-template-columns: 1.2rem 1fr auto 5.4rem; gap: .8rem; align-items: center; font-size: 1.6rem; line-height: 1.5; font-variant-numeric: tabular-nums; }
+#ranks li[data-me] { font-weight: 800; }
+#ranks em { font-style: normal; font-size: 1.4rem; text-align: right; color: #c6d8f0; }
+#tags { position: absolute; inset: 0; overflow: hidden; }
+#tags span { position: absolute; left: 0; top: 0; padding: .1rem .8rem; border-radius: .6rem; background: rgb(9 20 34 / .7); border-bottom: .3rem solid var(--c); font-size: 1.6rem; font-weight: 700; white-space: nowrap; text-shadow: none; }
+#count { position: absolute; left: 0; right: 0; top: 30%; text-align: center; font-size: 13rem; font-weight: 800; line-height: 1; }
+#count[data-small="1"] { font-size: 3.4rem; }
+#overRows.net { grid-template-columns: 1fr auto; }
+#overRows small { display: block; font-size: 1.4rem; font-weight: 500; color: #c6d8f0; }
+[data-form=land] #board { width: 22rem; margin-top: .4rem; padding: .5rem 1rem; }
+[data-form=land] #clock { font-size: 2.4rem; }
+[data-form=land] #count { top: 36%; font-size: 10rem; }
+[data-form=land] #roomNote, [data-form=land] #netNote { min-height: 0; margin: .6rem 0; }
+[data-form=land] #roster li { min-height: 2.8rem; }
+@media (max-width: 700px) { [data-form=desk] #lobby { grid-template-columns: 1fr; } }

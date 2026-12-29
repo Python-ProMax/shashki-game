@@ -112,7 +112,7 @@
       this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.pmrem = new THREE.PMREMGenerator(this.renderer);
       this.glowTex = radial();
-      this.meshes = new Map(); this.pool = {}; this.paints = {};
+      this.meshes = new Map(); this.spare = []; this.pool = {}; this.paints = {};
       this.wind = { value: 0 }; this.roadShift = { value: 0 }; Scenery.makeSky(this); this.makeStars(); this.makeLights(); this.makeGlow(); this.makeDecals(); this.makeUnder(); this.makeBeams(); this.V = new THREE.Vector3(); this.makePuffs(); this.makeMarks(); this.makeFall(); this.makePlayer();
       this.slow = 0; this.frames = 0;
     }
@@ -353,14 +353,14 @@
 
     makePlayer() { this.hero = new THREE.Group(); this.scene.add(this.hero); this.heroes = {}; this.setHero('hnx'); }
 
-    setHero(car) {
-      const now = this.heroes[car] || (this.heroes[car] = this.buildHero(car));
+    setHero(car, color) {
+      const key = car + (color || ''), now = this.heroes[key] || (this.heroes[key] = this.buildHero(car, color));
       this.hero.clear(); this.hero.add(now.group);
       this.heroBody = now.body; this.heroWheels = now.wheels; this.heroT = TYPES[car]; this.heroR = CARS[car].r; this.heroLamps = now.lamps; this.heroS = CARS[car];
     }
 
-    buildHero(car) {
-      const group = new THREE.Group(), info = ShashkiCars[car], body = this.buildCar(car, info.color), S = CARS[car];
+    buildHero(car, color) {
+      const group = new THREE.Group(), info = color === undefined ? ShashkiCars[car] : { ...ShashkiCars[car], color }, body = this.buildCar(car, info.color), S = CARS[car];
       const skin = info.matte
         ? new THREE.MeshStandardMaterial({ color: info.color, metalness: 0.35, roughness: 0.62 })
         : new THREE.MeshPhysicalMaterial({ color: info.color, metalness: 0.25, roughness: 0.36, clearcoat: 1, clearcoatRoughness: 0.06 });
@@ -450,6 +450,67 @@
       this.camera.aspect = w / h;
     }
 
+    // Огни машины игрока или соперника: ореолы ламп и свет на дороге. B — положение кузова в мире
+    shine(type, B, yaw, stop, lights, wetK, dayK) {
+      const night = this.night, V = this.V, cs = Math.cos(yaw), sn = Math.sin(yaw), red = stop ? 1 : lights ? 0.42 : 0, tail = lampsOf(type, true), head = lampsOf(type, false);
+      for (const k of [-1, 1]) {
+        if (red) {
+          for (const e of tail.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2.2) * red; this.lampGlow(V.x, V.y, V.z, -sn, cs, 0.95 * q, 0.045 * q, 0.03 * q, stop ? 1.1 : 0.75); }
+          V.set(tail.one.x * k, tail.one.y, tail.one.z).applyMatrix4(B);
+          this.addBeam(V.x, V.z, Math.PI - yaw, 2.6, stop ? 7 : 5, red * 0.62 * wetK * dayK, 0.012 * red, 0.01 * red);
+        }
+        if (lights) {
+          for (const e of head.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2); this.lampGlow(V.x, V.y, V.z, sn, -cs, q, 0.94 * q, 0.8 * q, night ? 1.5 : 0.9); }
+          V.set(head.one.x * k, head.one.y, head.one.z).applyMatrix4(B);
+          if (night) this.addBeam(V.x, V.z, -yaw - k * 0.02, 6.5, 26, 0.2, 0.18, 0.14);
+        }
+      }
+      return head;
+    }
+
+    // Соперники по сети: такие же подробные машины, как у игрока. Возвращает их габариты для смаза
+    drawRivals(world, ps, alpha, dt, lights, wetK, dayK) {
+      const M = this.mats(), here = this.rivals || (this.rivals = new Map()), boxes = [];
+      for (const [pid, r] of here) if (!world.others || !world.others.has(pid) || world.others.get(pid).type !== r.type) { r.group.visible = false; here.delete(pid); this.spare.push(r); }
+      if (world.others) for (const [pid, o] of world.others) {
+        let r = here.get(pid);
+        if (!r) {
+          const i = this.spare.findIndex(q => q.type === o.type && q.paint === o.paint);
+          r = i < 0 ? Object.assign(this.buildHero(o.type, o.paint), { type: o.type, paint: o.paint, spin: [0, 0], roll: 0, pitch: 0 }) : this.spare.splice(i, 1)[0];
+          if (i < 0) this.scene.add(r.group);
+          here.set(pid, r);
+        }
+        const z = -(mix(o.ps, o.s, alpha) - ps), x = mix(o.px, o.x, alpha), yaw = mix(o.pyaw, o.yaw, alpha), S = CARS[o.type], T = TYPES[o.type];
+        o.at = [x, z]; o.shown = o.age < 1.5 && z > -this.look.far && z < 40;
+        r.group.visible = o.shown && !(o.fresh && world.time % 0.3 < 0.12);   // только что вернулся на дорогу: мигает
+        if (!r.group.visible) continue;
+        r.pitch = mix(r.pitch, clamp(o.acc * 0.0045, -0.05, 0.05), Math.min(1, dt * 4)); r.roll = mix(r.roll, clamp(o.latG * 0.0042, -0.055, 0.055) * (o.car.lean || 1), Math.min(1, dt * 6));
+        r.group.position.set(x, 0, z); r.group.rotation.y = -yaw; r.body.rotation.set(r.pitch, 0, r.roll);
+        this.addUnder(x, z, -yaw, T); boxes.push({ x, z, v: o.vs, w: T.w, h: T.h, l: T.l });
+        r.wheels.forEach((set, k) => {
+          const driven = o.car.drive === 'all' || (o.car.drive === 'front') === !k, w = (o.vs + (driven ? o.wheel : 0)) / S.radii[k];
+          r.spin[k] = (r.spin[k] + w * dt) % (Math.PI * 2); set.begin();
+          for (const e of [-1, 1]) set.put(e * S.track[k], S.radii[k], -S.wheels[k], k ? 0 : -o.turn, r.spin[k], w, e < 0);
+          set.end();
+        });
+        const stop = o.brake || o.wrecked; if (r.lamps) r.lamps.visible = lights;
+        dress(r.body.userData.head, lights ? M.headOn : M.headOff); dress(r.body.userData.tail, stop ? M.tailStop : lights ? M.tailOn : M.tailOff);
+        r.group.updateMatrixWorld(true); this.shine(o.type, r.body.matrixWorld, yaw, stop, lights, wetK, dayK);
+        const back = o.s - T.l / 2, wet = this.weather === 'rain', snow = this.weather === 'snow';
+        if ((wet || snow) && o.vs > 6 && z > -130 && Math.random() < dt * 26) this.puff(x + (Math.random() - 0.5) * T.w, back, 0.3, (Math.random() - 0.5) * 1.5, o.vs * 0.6, 0.8, 1.1, 0.8, wet ? 0.16 : 0.24, snow ? 1 : 0.75);
+        if (!wet && !snow && o.wheel > 1 && Math.random() < dt * o.wheel * 12) this.puff(x + (Math.random() < 0.5 ? -0.75 : 0.75), back + 0.8, 0.18, (Math.random() - 0.5) * 2.6, o.vs * 0.42, 1, 1.4, 1.6, 0.35, 0.97);
+        if (o.wrecked && Math.random() < dt * 28) this.puff(x + (Math.random() - 0.5), o.s + 1.6, 0.9, 0, o.vs, 1.8, 1.5, 1.8, 0.45, 0.16);
+      }
+      return boxes;
+    }
+
+    // Точка экрана над машиной соперника, для подписи с именем. null — не видно
+    above(o) {
+      if (!o.shown || o.at[1] > this.camera.position.z - 2) return null;
+      const v = this.V.set(o.at[0], TYPES[o.type].h + 0.45, o.at[1]).project(this.camera);
+      return Math.abs(v.x) > 1 || Math.abs(v.y) > 1 ? null : [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h];
+    }
+
     // alpha — доля шага симуляции между двумя состояниями, чтобы движение было гладким на любом мониторе.
     render(world, p, alpha, dt, opt = {}) {
       const M = this.mats(), night = this.night, wet = this.weather === 'rain', snow = this.weather === 'snow', lights = night || wet || snow;
@@ -485,19 +546,7 @@
       // Свет привязан к лампам самой модели: он наклоняется с кузовом и поворачивается вместе с машиной
       const cs = Math.cos(yaw), sn = Math.sin(yaw), wetK = wet ? 1 : snow ? 0.5 : 0.6, dayK = night ? 1 : 0.3, V = this.V;
       this.hero.updateMatrixWorld(true); const B = this.heroBody.matrixWorld;
-      const red = stop ? 1 : lights ? 0.42 : 0, tail = lampsOf(p.type, true), head = lampsOf(p.type, false);
-      for (const k of [-1, 1]) {
-        if (red) {
-          for (const e of tail.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2.2) * red; this.lampGlow(V.x, V.y, V.z, -sn, cs, 0.95 * q, 0.045 * q, 0.03 * q, stop ? 1.1 : 0.75); }
-          V.set(tail.one.x * k, tail.one.y, tail.one.z).applyMatrix4(B);
-          this.addBeam(V.x, V.z, Math.PI - yaw, 2.6, stop ? 7 : 5, red * 0.62 * wetK * dayK, 0.012 * red, 0.01 * red);
-        }
-        if (lights) {
-          for (const e of head.list) { V.set(e.x * k, e.y, e.z).applyMatrix4(B); const q = Math.min(1, e.share * 2); this.lampGlow(V.x, V.y, V.z, sn, -cs, q, 0.94 * q, 0.8 * q, night ? 1.5 : 0.9); }
-          V.set(head.one.x * k, head.one.y, head.one.z).applyMatrix4(B);
-          if (night) this.addBeam(V.x, V.z, -yaw - k * 0.02, 6.5, 26, 0.2, 0.18, 0.14);
-        }
-      }
+      const head = this.shine(p.type, B, yaw, stop, lights, wetK, dayK);
       if (night) {
         // Прожектор стоит между фарами, чуть выше них: иначе дорога перед машиной почти не освещена
         V.set(0, head.one.y, head.one.z).applyMatrix4(B); this.beam.position.set(V.x, Math.max(1, V.y), V.z);
@@ -506,7 +555,7 @@
 
       // Остальные машины
       for (const k in this.rolling) this.rolling[k].begin();
-      const seen = new Set(), boxes = [], blinkOn = t % 0.8 < 0.42;
+      const seen = new Set(), boxes = this.drawRivals(world, ps, alpha, dt, lights, wetK, dayK), blinkOn = t % 0.8 < 0.42;
       for (const c of world.cars) {
         const z = -(mix(c.ps, c.s, alpha) - ps), x = mix(c.px, c.x, alpha);
         if (z < -this.look.far || z > 40) continue;

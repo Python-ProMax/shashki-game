@@ -1,0 +1,8 @@
+{
+  "name": "shashki-server",
+  "private": true,
+  "description": "Сервер мультиплеера «Шашки на трассе»: раздаёт игру и ведёт комнаты",
+  "scripts": { "start": "node index.js", "test": "node --test" },
+  "engines": { "node": ">=22" },
+  "dependencies": { "ws": "^8.18.0" }
+}

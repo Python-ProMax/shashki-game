@@ -1,0 +1,13 @@
+# Сервер «Шашек» на Render: New → Blueprint → этот репозиторий
+services:
+  - type: web
+    name: shashki
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev --prefix server
+    startCommand: node server/index.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
